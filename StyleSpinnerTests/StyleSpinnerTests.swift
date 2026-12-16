@@ -2,7 +2,8 @@
 //  StyleSpinnerTests.swift
 //  StyleSpinnerTests
 //
-//  Unit tests verifying wheel slice math, option guardrails, and UserDefaults persistence.
+//  Unit tests verifying wheel slice math (CW & CCW), option guardrails,
+//  lookbook recipes, saved looks persistence, and UserDefaults persistence.
 //
 
 import Foundation
@@ -29,6 +30,10 @@ struct StyleSpinnerTests {
 
         // Multi-turn rotation (5 full spins + 45°) should produce the same result as 45°.
         #expect(StyleStore.winningSliceIndex(forRotation: 1845, sliceCount: 4) == 3)
+
+        // Counter-clockwise (negative) flick rotations should also resolve cleanly.
+        #expect(StyleStore.winningSliceIndex(forRotation: -45, sliceCount: 4) == 0)
+        #expect(StyleStore.winningSliceIndex(forRotation: -765, sliceCount: 4) == 0)
     }
 
     @Test func addOptionAndPreventDuplicates() {
@@ -83,5 +88,38 @@ struct StyleSpinnerTests {
         store2.resetPresets()
         #expect(!store2.currentOptions.contains(where: { $0.title == "Monochrome Trench" }))
         #expect(store2.currentOptions.count == StylePresets.defaults(for: .dailyOutfit).count)
+    }
+
+    @Test func tripleResultAndSavedLooksPersistWithValidSynergyScore() {
+        let suiteName = "StyleSpinnerTests.Vault.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store1 = StyleStore(userDefaults: defaults)
+        let outfit = StylePresets.defaults(for: .dailyOutfit)[0]
+        let vibe = StylePresets.defaults(for: .vibe)[0]
+        let palette = StylePresets.defaults(for: .colorPalette)[0]
+
+        store1.applyTripleResult(outfit: outfit, vibe: vibe, palette: palette)
+        let combo = store1.currentTripleCombo
+        #expect(combo != nil)
+        #expect(store1.totalSpins == 1)
+        #expect(store1.spinStreak == 1)
+
+        if let combo {
+            #expect((88...99).contains(combo.matchScore))
+            store1.saveLook(combo)
+            #expect(store1.isLookSaved(combo))
+        }
+
+        // Reload in a new store to verify SavedLooks + spin stats persistence.
+        let store2 = StyleStore(userDefaults: defaults)
+        #expect(store2.savedLooks.count == 1)
+        #expect(store2.totalSpins == 1)
+        #expect(store2.spinStreak == 1)
+
+        let recipe = OutfitRecipe.generate(for: outfit, category: .dailyOutfit)
+        #expect(!recipe.keyPiece.isEmpty)
+        #expect(!recipe.footwear.isEmpty)
     }
 }
