@@ -2,7 +2,8 @@
 //  StyleSpinnerTests.swift
 //  StyleSpinnerTests
 //
-//  Unit tests verifying wheel slice math, option guardrails, and UserDefaults persistence.
+//  Unit tests verifying wheel slice math, option guardrails, Indyx flat-lay board generation,
+//  and UserDefaults persistence.
 //
 
 import Foundation
@@ -29,6 +30,9 @@ struct StyleSpinnerTests {
 
         // Multi-turn rotation (5 full spins + 45°) should produce the same result as 45°.
         #expect(StyleStore.winningSliceIndex(forRotation: 1845, sliceCount: 4) == 3)
+
+        // Counter-clockwise flick rotations should also resolve cleanly.
+        #expect(StyleStore.winningSliceIndex(forRotation: -45, sliceCount: 4) == 0)
     }
 
     @Test func addOptionAndPreventDuplicates() {
@@ -83,5 +87,28 @@ struct StyleSpinnerTests {
         store2.resetPresets()
         #expect(!store2.currentOptions.contains(where: { $0.title == "Monochrome Trench" }))
         #expect(store2.currentOptions.count == StylePresets.defaults(for: .dailyOutfit).count)
+    }
+
+    @Test func lookbookBoardsAndTodayCalendarPersist() {
+        let suiteName = "StyleSpinnerTests.Lookbook.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store1 = StyleStore(userDefaults: defaults)
+        let option = StylePresets.defaults(for: .dailyOutfit)[0]
+        store1.currentPickByCategory[.dailyOutfit] = option
+
+        let board = EditorialLookBoard.board(for: option, category: .dailyOutfit)
+        #expect(board.pieces.count >= 4)
+        #expect(!board.stylistNote.isEmpty)
+
+        store1.toggleSaveCurrentBoard()
+        store1.logCurrentPickForToday()
+        #expect(store1.isCurrentPickSaved)
+        #expect(store1.isCurrentPickLoggedToday)
+
+        let store2 = StyleStore(userDefaults: defaults)
+        #expect(store2.savedBoards.count == 1)
+        #expect(store2.loggedLook(for: .now)?.title == option.title)
     }
 }

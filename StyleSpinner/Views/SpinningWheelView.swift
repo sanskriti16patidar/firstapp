@@ -2,7 +2,8 @@
 //  SpinningWheelView.swift
 //  StyleSpinner
 //
-//  Custom SwiftUI segmented spinning wheel with 12 o'clock pointer and center spin button.
+//  Custom SwiftUI segmented spinning wheel with 12 o'clock pointer, center spin button,
+//  and responsive finger-flick drag physics.
 //
 
 import SwiftUI
@@ -50,6 +51,11 @@ struct SpinningWheelView: View {
     let rotation: Double
     let isSpinning: Bool
     let onSpin: () -> Void
+    var onFlickSpin: ((_ direction: Double, _ power: Double) -> Void)?
+    var onManualDrag: ((_ newRotation: Double) -> Void)?
+
+    @State private var previousDragAngle: Double?
+    @State private var lastAngularDelta: Double = 0
 
     private let wheelSize: CGFloat = 290
     private let centerButtonSize: CGFloat = 86
@@ -70,6 +76,7 @@ struct SpinningWheelView: View {
             .shadow(color: Color.black.opacity(0.08), radius: 14, x: 0, y: 8)
             .rotationEffect(.degrees(rotation))
             .contentShape(Circle())
+            .gesture(wheelFlickGesture)
             .onTapGesture {
                 onSpin()
             }
@@ -108,6 +115,42 @@ struct SpinningWheelView: View {
             pointerIndicator
         }
         .frame(width: wheelSize, height: wheelSize + 14)
+    }
+
+    // MARK: - Gestures
+
+    private var wheelFlickGesture: some Gesture {
+        DragGesture(minimumDistance: 14)
+            .onChanged { value in
+                guard !isSpinning, options.count >= StyleStore.minimumActiveOptions else { return }
+                let center = CGPoint(x: wheelSize / 2, y: wheelSize / 2)
+                let currentAngle = atan2(value.location.y - center.y, value.location.x - center.x) * 180.0 / .pi
+
+                guard let prev = previousDragAngle else {
+                    previousDragAngle = currentAngle
+                    return
+                }
+
+                var delta = currentAngle - prev
+                while delta > 180 { delta -= 360 }
+                while delta < -180 { delta += 360 }
+
+                lastAngularDelta = delta
+                previousDragAngle = currentAngle
+                onManualDrag?(rotation + delta)
+            }
+            .onEnded { value in
+                previousDragAngle = nil
+                guard !isSpinning, options.count >= StyleStore.minimumActiveOptions else { return }
+                let speed = hypot(value.velocity.width, value.velocity.height)
+                let direction: Double = lastAngularDelta >= 0 ? 1.0 : -1.0
+                let power = min(max((speed - 250) / 1600, 0.2), 1.0)
+                if let onFlickSpin {
+                    onFlickSpin(direction, power)
+                } else {
+                    onSpin()
+                }
+            }
     }
 
     // MARK: - Subviews

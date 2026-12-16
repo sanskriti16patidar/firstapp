@@ -3,7 +3,7 @@
 //  StyleSpinner
 //
 //  Manages categories, wheel spin physics/math, haptics, custom option editing,
-//  and UserDefaults persistence.
+//  Indyx-inspired Lookbook boards, weekly outfit calendar logging, and UserDefaults persistence.
 //
 
 import Foundation
@@ -22,6 +22,11 @@ final class StyleStore {
     var currentPickByCategory: [StyleCategory: StyleOption] = [:]
     var guardrailMessage: String?
 
+    // Indyx-Inspired Lookbook & Outfit Calendar State
+    var savedBoards: [SavedLookBoard] = []
+    var loggedDays: [String: LoggedDayLook] = [:]
+    var showLookbookSheet: Bool = false
+
     // MARK: - Constants & Persistence
 
     static let minimumActiveOptions = 2
@@ -29,14 +34,20 @@ final class StyleStore {
 
     private let userDefaults: UserDefaults
     private let storageKey = "StyleSpinner.optionsByCategory.v1"
+    private let savedBoardsKey = "StyleSpinner.savedBoards.v1"
+    private let loggedDaysKey = "StyleSpinner.loggedDays.v1"
+
     private var spinTask: Task<Void, Never>?
     private var guardrailTask: Task<Void, Never>?
+    private var lastManualBucket: Int = 0
 
     // MARK: - Init
 
     init(userDefaults: UserDefaults = .standard) {
         self.userDefaults = userDefaults
         self.optionsByCategory = Self.loadOptions(from: userDefaults, key: "StyleSpinner.optionsByCategory.v1")
+        self.savedBoards = Self.loadJSON(from: userDefaults, key: "StyleSpinner.savedBoards.v1", defaultValue: [])
+        self.loggedDays = Self.loadJSON(from: userDefaults, key: "StyleSpinner.loggedDays.v1", defaultValue: [:])
     }
 
     // MARK: - Derived Properties
@@ -56,6 +67,22 @@ final class StyleStore {
         currentPickByCategory[selectedCategory]
     }
 
+    /// The editorial flat-lay board for the active pick (or a curated preview board when idle).
+    var currentEditorialBoard: EditorialLookBoard? {
+        guard let pick = currentPick else { return nil }
+        return EditorialLookBoard.board(for: pick, category: selectedCategory)
+    }
+
+    var isCurrentPickSaved: Bool {
+        guard let pick = currentPick else { return false }
+        return savedBoards.contains { $0.title == pick.title && $0.category == selectedCategory }
+    }
+
+    var isCurrentPickLoggedToday: Bool {
+        guard let pick = currentPick else { return false }
+        return loggedDays[Self.dayKey(for: .now)]?.title == pick.title
+    }
+
     // MARK: - Category Switching
 
     func selectCategory(_ category: StyleCategory) {
@@ -71,8 +98,17 @@ final class StyleStore {
     /// Spins the wheel smoothly over 3.5 seconds, fires decelerating tick haptics,
     /// and selects the exact slice aligned with the 12 o'clock pointer.
     func spinWheel() {
+        spinWheel(direction: 1.0, power: 0.25)
+    }
+
+    /// Supports both tap-to-spin and directional finger-flick spins.
+    func spinWheel(direction: Double, power: Double) {
         let slices = activeOptions
         guard !isSpinning, slices.count >= Self.minimumActiveOptions else { return }
+
+        let clampedPower = min(max(power, 0.0), 1.0)
+        let normalizedDirection: Double = direction < 0 ? -1.0 : 1.0
+        let extraSpins = Int(round(clampedPower * 2.0))
 
         isSpinning = true
         guardrailMessage = nil
@@ -81,7 +117,9 @@ final class StyleStore {
         let sliceAngle = 360.0 / Double(slices.count)
         let targetAngle = Self.nextSpinTargetAngle(
             from: wheelRotation,
-            sliceCount: slices.count
+            sliceCount: slices.count,
+            direction: normalizedDirection,
+            extraFullSpins: extraSpins
         )
         let startRotation = wheelRotation
 
@@ -132,9 +170,26 @@ final class StyleStore {
         }
     }
 
+    func updateManualDragRotation(_ newRotation: Double) {
+        guard !isSpinning, activeOptions.count >= Self.minimumActiveOptions else { return }
+        wheelRotation = newRotation
+
+        let sliceAngle = 360.0 / Double(activeOptions.count)
+        let bucket = Int(floor(newRotation / sliceAngle))
+        if bucket != lastManualBucket {
+            lastManualBucket = bucket
+            triggerImpact(style: .light, intensity: 0.45)
+        }
+    }
+
     /// Generates a multi-rotation target angle that always avoids landing right on a slice divider.
-    static func nextSpinTargetAngle(from currentRotation: Double, sliceCount: Int) -> Double {
-        let fullSpins = Double(Int.random(in: 5...7)) * 360.0
+    static func nextSpinTargetAngle(
+        from currentRotation: Double,
+        sliceCount: Int,
+        direction: Double = 1.0,
+        extraFullSpins: Int = 0
+    ) -> Double {
+        let fullSpins = Double(Int.random(in: 5...7) + max(0, extraFullSpins)) * 360.0
         let sliceAngle = 360.0 / Double(max(sliceCount, 1))
         let safeMargin = min(sliceAngle * 0.14, 8.0)
 
@@ -148,10 +203,11 @@ final class StyleStore {
             randomOffset -= safeMargin
         }
 
-        return currentRotation + fullSpins + randomOffset
+        let delta = fullSpins + randomOffset
+        return direction < 0 ? (currentRotation - delta) : (currentRotation + delta)
     }
 
-    /// Calculates which slice index sits under the fixed 12 o'clock needle for a given clockwise rotation.
+    /// Calculates which slice index sits under the fixed 12 o'clock needle for a given wheel rotation.
     ///
     /// Slices are drawn clockwise starting from -90° (12 o'clock):
     /// Slice `i` spans `[-90° + i * sliceAngle, -90° + (i + 1) * sliceAngle]`.
@@ -161,6 +217,62 @@ final class StyleStore {
         let normalized = ((-rotation).truncatingRemainder(dividingBy: 360.0) + 360.0)
             .truncatingRemainder(dividingBy: 360.0)
         return Int(normalized / sliceAngle) % sliceCount
+    }
+
+    // MARK: - Lookbook Archive & Outfit Calendar
+
+    func toggleSaveCurrentBoard() {
+        guard let pick = currentPick else { return }
+        if let existingIndex = savedBoards.firstIndex(where: { $0.title == pick.title && $0.category == selectedCategory }) {
+            savedBoards.remove(at: existingIndex)
+            persistJSON(savedBoards, key: savedBoardsKey)
+            triggerImpact(style: .light)
+            return
+        }
+
+        let editorial = EditorialLookBoard.board(for: pick, category: selectedCategory)
+        let newBoard = SavedLookBoard(
+            title: pick.title,
+            category: selectedCategory,
+            tags: pick.tags,
+            swatches: editorial.swatches,
+            stylistNote: editorial.stylistNote
+        )
+        savedBoards.insert(newBoard, at: 0)
+        persistJSON(savedBoards, key: savedBoardsKey)
+        triggerNotification(type: .success)
+    }
+
+    func deleteSavedBoard(_ board: SavedLookBoard) {
+        savedBoards.removeAll { $0.id == board.id }
+        persistJSON(savedBoards, key: savedBoardsKey)
+        triggerImpact(style: .medium)
+    }
+
+    func logCurrentPickForToday() {
+        guard let pick = currentPick else { return }
+        let editorial = EditorialLookBoard.board(for: pick, category: selectedCategory)
+        let key = Self.dayKey(for: .now)
+        let entry = LoggedDayLook(
+            dayKey: key,
+            title: pick.title,
+            primaryHex: editorial.swatches.first ?? "#E0533C"
+        )
+        loggedDays[key] = entry
+        persistJSON(loggedDays, key: loggedDaysKey)
+        triggerNotification(type: .success)
+    }
+
+    func loggedLook(for date: Date) -> LoggedDayLook? {
+        loggedDays[Self.dayKey(for: date)]
+    }
+
+    static func dayKey(for date: Date) -> String {
+        let components = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        let y = components.year ?? 0
+        let m = components.month ?? 0
+        let d = components.day ?? 0
+        return String(format: "%04d-%02d-%02d", y, m, d)
     }
 
     // MARK: - Option Management (Add, Toggle, Delete, Reset)
@@ -280,9 +392,26 @@ final class StyleStore {
         let rawMap = Dictionary(
             uniqueKeysWithValues: optionsByCategory.map { ($0.key.rawValue, $0.value) }
         )
-        if let encoded = try? JSONEncoder().encode(rawMap) {
-            userDefaults.set(encoded, forKey: storageKey)
+        persistJSON(rawMap, key: storageKey)
+    }
+
+    private func persistJSON<T: Encodable>(_ value: T, key: String) {
+        if let encoded = try? JSONEncoder().encode(value) {
+            userDefaults.set(encoded, forKey: key)
         }
+    }
+
+    private static func loadJSON<T: Decodable>(
+        from userDefaults: UserDefaults,
+        key: String,
+        defaultValue: T
+    ) -> T {
+        guard let data = userDefaults.data(forKey: key),
+              let decoded = try? JSONDecoder().decode(T.self, from: data)
+        else {
+            return defaultValue
+        }
+        return decoded
     }
 
     private static func loadOptions(
@@ -312,8 +441,10 @@ final class StyleStore {
     }
 
     private func triggerNotification(type: UINotificationFeedbackGenerator.FeedbackType) {
-        let generator = UINotificationFeedbackGenerator()
+        let generator = UIImpactFeedbackGenerator(style: .light)
         generator.prepare()
-        generator.notificationOccurred(type)
+        let notif = UINotificationFeedbackGenerator()
+        notif.prepare()
+        notif.notificationOccurred(type)
     }
 }

@@ -2,7 +2,8 @@
 //  StyleModels.swift
 //  StyleSpinner
 //
-//  Data models, Warm Linen & Mid-Vibrant Lookbook color theme, and built-in style presets.
+//  Data models, Warm Linen & Mid-Vibrant Lookbook color theme, built-in presets,
+//  and Indyx-inspired flat-lay editorial lookbook models.
 //
 
 import SwiftUI
@@ -67,6 +68,195 @@ struct StyleOption: Identifiable, Codable, Equatable {
         self.tags = tags
         self.symbolName = symbolName
     }
+}
+
+// MARK: - Indyx-Inspired Flat-Lay Collage Models
+
+/// Garment cutout silhouettes rendered on the flat-lay collage board.
+enum GarmentSilhouette: String, Codable, CaseIterable {
+    case blazer
+    case knitSweater
+    case buttonShirt
+    case tee
+    case trousers
+    case denim
+    case skirt
+    case loafers
+    case sneakers
+    case toteBag
+    case sunglasses
+}
+
+/// A single cutout piece on an Indyx-style flat-lay outfit board.
+struct FlatLayPiece: Identifiable, Equatable {
+    let id: String
+    let silhouette: GarmentSilhouette
+    let label: String
+    let colorHex: String
+    let accentHex: String
+    let xRatio: CGFloat
+    let yRatio: CGFloat
+    let rotationDegrees: Double
+    let scale: CGFloat
+}
+
+/// Complete editorial board configuration: flat-lay pieces, swatch palette, and stylist note.
+struct EditorialLookBoard: Equatable {
+    let stylistNote: String
+    let swatches: [String]
+    let pieces: [FlatLayPiece]
+
+    static func board(for option: StyleOption, category: StyleCategory) -> EditorialLookBoard {
+        let key = option.title.lowercased()
+
+        if key.contains("casual chic") {
+            return EditorialLookBoard(
+                stylistNote: "Pair a relaxed linen blazer over a crisp tee, then anchor with tailored trousers and leather loafers.",
+                swatches: ["#1F2436", "#FBF5EC", "#C48A69"],
+                pieces: [
+                    FlatLayPiece(id: "blazer", silhouette: .blazer, label: "Linen Blazer", colorHex: "#C48A69", accentHex: "#EFE8DD", xRatio: 0.28, yRatio: 0.30, rotationDegrees: -6, scale: 1.05),
+                    FlatLayPiece(id: "trousers", silhouette: .trousers, label: "Pleated Trouser", colorHex: "#1F2436", accentHex: "#6E6862", xRatio: 0.66, yRatio: 0.42, rotationDegrees: 5, scale: 1.04),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Leather Tote", colorHex: "#3E6FE3", accentHex: "#FBF5EC", xRatio: 0.25, yRatio: 0.74, rotationDegrees: -8, scale: 0.88),
+                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Penny Loafers", colorHex: "#1F2436", accentHex: "#F3A832", xRatio: 0.68, yRatio: 0.80, rotationDegrees: 7, scale: 0.88),
+                    FlatLayPiece(id: "glasses", silhouette: .sunglasses, label: "Tortoise Frames", colorHex: "#E0533C", accentHex: "#F3A832", xRatio: 0.50, yRatio: 0.16, rotationDegrees: -4, scale: 0.78)
+                ]
+            )
+        } else if key.contains("cozy knit") || key.contains("cozy creative") {
+            return EditorialLookBoard(
+                stylistNote: "Lean into lofty textures—let a soft ribbed knit drape effortlessly over straight vintage denim.",
+                swatches: ["#E0533C", "#EFE8DD", "#3E6FE3"],
+                pieces: [
+                    FlatLayPiece(id: "knit", silhouette: .knitSweater, label: "Ribbed Crewneck", colorHex: "#E0533C", accentHex: "#FBF5EC", xRatio: 0.30, yRatio: 0.30, rotationDegrees: -5, scale: 1.05),
+                    FlatLayPiece(id: "denim", silhouette: .denim, label: "Straight Denim", colorHex: "#3E6FE3", accentHex: "#EFE8DD", xRatio: 0.66, yRatio: 0.44, rotationDegrees: 6, scale: 1.02),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Canvas Carryall", colorHex: "#EFE8DD", accentHex: "#1F2436", xRatio: 0.26, yRatio: 0.74, rotationDegrees: 5, scale: 0.88),
+                    FlatLayPiece(id: "shoes", silhouette: .sneakers, label: "Suede Trainers", colorHex: "#4EA374", accentHex: "#FFFFFF", xRatio: 0.67, yRatio: 0.82, rotationDegrees: -7, scale: 0.88)
+                ]
+            )
+        } else if key.contains("black") || key.contains("monochrome") {
+            return EditorialLookBoard(
+                stylistNote: "Monochrome looks richest when you mix matte cotton, crisp poplin, and polished dark leather.",
+                swatches: ["#1F2436", "#6E6862", "#FFFFFF"],
+                pieces: [
+                    FlatLayPiece(id: "blazer", silhouette: .blazer, label: "Tailored Wool Coat", colorHex: "#1F2436", accentHex: "#6E6862", xRatio: 0.29, yRatio: 0.30, rotationDegrees: -4, scale: 1.05),
+                    FlatLayPiece(id: "trousers", silhouette: .trousers, label: "Wide-Leg Wool", colorHex: "#2B3042", accentHex: "#EFE8DD", xRatio: 0.67, yRatio: 0.42, rotationDegrees: 4, scale: 1.05),
+                    FlatLayPiece(id: "glasses", silhouette: .sunglasses, label: "Slim Noir Shades", colorHex: "#1F2436", accentHex: "#FFFFFF", xRatio: 0.51, yRatio: 0.16, rotationDegrees: 6, scale: 0.80),
+                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Minimal Loafers", colorHex: "#1F2436", accentHex: "#EFE8DD", xRatio: 0.66, yRatio: 0.81, rotationDegrees: -6, scale: 0.88),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Structured Bag", colorHex: "#1F2436", accentHex: "#F3A832", xRatio: 0.27, yRatio: 0.74, rotationDegrees: -6, scale: 0.86)
+                ]
+            )
+        } else if key.contains("denim") || key.contains("vintage") || key.contains("90s") {
+            return EditorialLookBoard(
+                stylistNote: "Keep the wash authentic and high-rise—balance retro denim with a tucked tee and crisp sneakers.",
+                swatches: ["#3E6FE3", "#FFFFFF", "#F3A832"],
+                pieces: [
+                    FlatLayPiece(id: "tee", silhouette: .tee, label: "Boxy White Tee", colorHex: "#FFFFFF", accentHex: "#1F2436", xRatio: 0.28, yRatio: 0.28, rotationDegrees: -7, scale: 1.0),
+                    FlatLayPiece(id: "denim", silhouette: .denim, label: "90s Straight Jean", colorHex: "#3E6FE3", accentHex: "#F3A832", xRatio: 0.66, yRatio: 0.42, rotationDegrees: 5, scale: 1.06),
+                    FlatLayPiece(id: "shoes", silhouette: .sneakers, label: "Retro Low-Tops", colorHex: "#E0533C", accentHex: "#FFFFFF", xRatio: 0.66, yRatio: 0.81, rotationDegrees: -5, scale: 0.90),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Shoulder Bag", colorHex: "#F3A832", accentHex: "#1F2436", xRatio: 0.27, yRatio: 0.73, rotationDegrees: 7, scale: 0.85),
+                    FlatLayPiece(id: "glasses", silhouette: .sunglasses, label: "90s Oval Frames", colorHex: "#1F2436", accentHex: "#F293A2", xRatio: 0.50, yRatio: 0.16, rotationDegrees: -3, scale: 0.78)
+                ]
+            )
+        } else if key.contains("pastel") || key.contains("blush") || key.contains("clean") {
+            return EditorialLookBoard(
+                stylistNote: "Soft tonal layering feels airy and intentional—finish with delicate neutral leather accessories.",
+                swatches: ["#F293A2", "#EFE8DD", "#4EA374"],
+                pieces: [
+                    FlatLayPiece(id: "shirt", silhouette: .buttonShirt, label: "Poplin Shirt", colorHex: "#F293A2", accentHex: "#FFFFFF", xRatio: 0.29, yRatio: 0.29, rotationDegrees: -5, scale: 1.02),
+                    FlatLayPiece(id: "skirt", silhouette: .skirt, label: "Bias Midi Skirt", colorHex: "#EFE8DD", accentHex: "#6E6862", xRatio: 0.67, yRatio: 0.43, rotationDegrees: 6, scale: 1.03),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Soft Mini Tote", colorHex: "#FFFFFF", accentHex: "#F293A2", xRatio: 0.26, yRatio: 0.74, rotationDegrees: -6, scale: 0.86),
+                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Cream Flats", colorHex: "#F3EFE8", accentHex: "#1F2436", xRatio: 0.66, yRatio: 0.81, rotationDegrees: 6, scale: 0.86)
+                ]
+            )
+        } else if key.contains("street") {
+            return EditorialLookBoard(
+                stylistNote: "Play with oversized volume up top and wide-leg proportion below, grounded by bold sneakers.",
+                swatches: ["#1F2436", "#4EA374", "#E0533C"],
+                pieces: [
+                    FlatLayPiece(id: "knit", silhouette: .knitSweater, label: "Heavyweight Hoodie", colorHex: "#4EA374", accentHex: "#1F2436", xRatio: 0.29, yRatio: 0.30, rotationDegrees: -6, scale: 1.05),
+                    FlatLayPiece(id: "trousers", silhouette: .trousers, label: "Parachute Pant", colorHex: "#1F2436", accentHex: "#EFE8DD", xRatio: 0.66, yRatio: 0.43, rotationDegrees: 5, scale: 1.04),
+                    FlatLayPiece(id: "shoes", silhouette: .sneakers, label: "Statement Runners", colorHex: "#E0533C", accentHex: "#FFFFFF", xRatio: 0.66, yRatio: 0.81, rotationDegrees: -8, scale: 0.92),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Crossbody Tote", colorHex: "#F3A832", accentHex: "#1F2436", xRatio: 0.27, yRatio: 0.74, rotationDegrees: 6, scale: 0.86)
+                ]
+            )
+        } else if key.contains("parisian") || key.contains("luxury") || key.contains("cream") || key.contains("camel") {
+            return EditorialLookBoard(
+                stylistNote: "Effortless Left Bank tailoring: half-tuck crisp shirting into warm neutrals and skip overt logos.",
+                swatches: ["#F3A832", "#FBF5EC", "#1F2436"],
+                pieces: [
+                    FlatLayPiece(id: "shirt", silhouette: .buttonShirt, label: "Silk Button-Down", colorHex: "#FFFFFF", accentHex: "#EFE8DD", xRatio: 0.28, yRatio: 0.29, rotationDegrees: -5, scale: 1.02),
+                    FlatLayPiece(id: "trousers", silhouette: .trousers, label: "Camel Tailored Pant", colorHex: "#F3A832", accentHex: "#6E6862", xRatio: 0.67, yRatio: 0.43, rotationDegrees: 5, scale: 1.04),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Cognac Shoulder", colorHex: "#E0533C", accentHex: "#FBF5EC", xRatio: 0.27, yRatio: 0.74, rotationDegrees: -7, scale: 0.86),
+                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Espresso Loafer", colorHex: "#1F2436", accentHex: "#F3A832", xRatio: 0.67, yRatio: 0.81, rotationDegrees: 6, scale: 0.88),
+                    FlatLayPiece(id: "glasses", silhouette: .sunglasses, label: "Acetate Frames", colorHex: "#1F2436", accentHex: "#F3A832", xRatio: 0.50, yRatio: 0.16, rotationDegrees: -3, scale: 0.78)
+                ]
+            )
+        } else if key.contains("sage") || key.contains("terracotta") || key.contains("linen") {
+            return EditorialLookBoard(
+                stylistNote: "Earthy organic tones shine in breathable weaves—repeat your accent shade in the bag or shoe.",
+                swatches: ["#4EA374", "#E0533C", "#FBF5EC"],
+                pieces: [
+                    FlatLayPiece(id: "shirt", silhouette: .buttonShirt, label: "Linen Overshirt", colorHex: "#4EA374", accentHex: "#FBF5EC", xRatio: 0.29, yRatio: 0.29, rotationDegrees: -6, scale: 1.03),
+                    FlatLayPiece(id: "trousers", silhouette: .trousers, label: "Ecru Relaxed Pant", colorHex: "#EFE8DD", accentHex: "#6E6862", xRatio: 0.67, yRatio: 0.43, rotationDegrees: 5, scale: 1.04),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Terracotta Tote", colorHex: "#E0533C", accentHex: "#FBF5EC", xRatio: 0.27, yRatio: 0.74, rotationDegrees: -5, scale: 0.88),
+                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Woven Mules", colorHex: "#F3A832", accentHex: "#1F2436", xRatio: 0.67, yRatio: 0.81, rotationDegrees: 7, scale: 0.86)
+                ]
+            )
+        }
+
+        // Dynamic editorial collage for custom user-added options
+        let palette = ["#E0533C", "#3E6FE3", "#4EA374", "#F3A832", "#F293A2"]
+        let seed = abs(option.title.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) })
+        let topHex = palette[seed % palette.count]
+        let bottomHex = category == .colorPalette ? palette[(seed + 1) % palette.count] : "#1F2436"
+        let accentHex = palette[(seed + 2) % palette.count]
+
+        return EditorialLookBoard(
+            stylistNote: "Anchor your silhouette around \(option.title), balancing structure with one bold accent piece.",
+            swatches: [topHex, bottomHex, accentHex],
+            pieces: [
+                FlatLayPiece(id: "top", silhouette: .blazer, label: option.title, colorHex: topHex, accentHex: "#FFFFFF", xRatio: 0.29, yRatio: 0.30, rotationDegrees: -5, scale: 1.02),
+                FlatLayPiece(id: "bottom", silhouette: .trousers, label: "Tailored Bottom", colorHex: bottomHex, accentHex: "#EFE8DD", xRatio: 0.67, yRatio: 0.43, rotationDegrees: 5, scale: 1.04),
+                FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Everyday Tote", colorHex: accentHex, accentHex: "#FFFFFF", xRatio: 0.27, yRatio: 0.74, rotationDegrees: -6, scale: 0.86),
+                FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Editorial Shoes", colorHex: "#1F2436", accentHex: "#EFE8DD", xRatio: 0.67, yRatio: 0.81, rotationDegrees: 6, scale: 0.88)
+            ]
+        )
+    }
+}
+
+/// A saved Indyx-style flat-lay lookbook entry in the user's archive.
+struct SavedLookBoard: Identifiable, Codable, Equatable {
+    let id: UUID
+    let createdAt: Date
+    let title: String
+    let category: StyleCategory
+    let tags: [String]
+    let swatches: [String]
+    let stylistNote: String
+
+    init(
+        id: UUID = UUID(),
+        createdAt: Date = .now,
+        title: String,
+        category: StyleCategory,
+        tags: [String],
+        swatches: [String],
+        stylistNote: String
+    ) {
+        self.id = id
+        self.createdAt = createdAt
+        self.title = title
+        self.category = category
+        self.tags = tags
+        self.swatches = swatches
+        self.stylistNote = stylistNote
+    }
+}
+
+/// Logged daily look displayed on the Indyx-inspired 7-day Outfit Calendar strip.
+struct LoggedDayLook: Codable, Equatable {
+    let dayKey: String
+    let title: String
+    let primaryHex: String
 }
 
 /// Warm Linen & Mid-Vibrant Lookbook theme tokens and wheel slice palette.
