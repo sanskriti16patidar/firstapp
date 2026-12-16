@@ -2,10 +2,28 @@
 //  StyleModels.swift
 //  StyleSpinner
 //
-//  Data models, curated editorial color palette, and built-in style presets.
+//  Data models, Warm Linen & Mid-Vibrant Lookbook color theme, and built-in style presets.
 //
 
 import SwiftUI
+
+extension Color {
+    /// Creates a SwiftUI Color from a 6-digit hex string (e.g. "#FBF5EC" or "FBF5EC").
+    init(hex: String) {
+        let sanitized = hex
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "#", with: "")
+
+        var rgbValue: UInt64 = 0
+        Scanner(string: sanitized).scanHexInt64(&rgbValue)
+
+        let red = Double((rgbValue >> 16) & 0xFF) / 255.0
+        let green = Double((rgbValue >> 8) & 0xFF) / 255.0
+        let blue = Double(rgbValue & 0xFF) / 255.0
+
+        self.init(.sRGB, red: red, green: green, blue: blue, opacity: 1.0)
+    }
+}
 
 /// The three built-in fashion decision categories shown in the top segmented switcher.
 enum StyleCategory: String, CaseIterable, Identifiable, Codable {
@@ -51,69 +69,63 @@ struct StyleOption: Identifiable, Codable, Equatable {
     }
 }
 
-/// Editorial theme tokens and muted wheel slice colors inspired by minimalist wardrobe apps.
+/// Warm Linen & Mid-Vibrant Lookbook theme tokens and wheel slice palette.
 enum StyleTheme {
-    // Warm off-white/cream canvas (#FAF8F5)
-    static let background = Color(red: 250 / 255, green: 248 / 255, blue: 245 / 255)
-    // Crisp card surface
-    static let cardBackground = Color(red: 255 / 255, green: 254 / 255, blue: 252 / 255)
-    // Soft pill / nested surface
-    static let subtleSurface = Color(red: 242 / 255, green: 238 / 255, blue: 232 / 255)
-    // Warm hairline border
-    static let border = Color(red: 232 / 255, green: 226 / 255, blue: 217 / 255)
-    // Primary dark charcoal ink (#22201E)
-    static let primaryText = Color(red: 34 / 255, green: 32 / 255, blue: 30 / 255)
-    // Secondary warm stone text
-    static let secondaryText = Color(red: 112 / 255, green: 105 / 255, blue: 98 / 255)
-    // Accent terracotta
-    static let accentTerracotta = Color(red: 196 / 255, green: 126 / 255, blue: 101 / 255)
+    // Warm Linen main screen background (#FBF5EC)
+    static let background = Color(hex: "#FBF5EC")
+    // Crisp White elevated card & container surface (#FFFFFF)
+    static let cardBackground = Color(hex: "#FFFFFF")
+    // Warm Sand segmented pill & input container surface (#EFE8DD)
+    static let subtleSurface = Color(hex: "#EFE8DD")
+    // Soft Linen-Sand tag background (#F3EFE8)
+    static let tagBackground = Color(hex: "#F3EFE8")
+    // Warm subtle hairline border (#EFE8DD)
+    static let border = Color(hex: "#EFE8DD")
+    // Deep Ink Navy primary text, active pill & active checkmarks (#1F2436)
+    static let primaryText = Color(hex: "#1F2436")
+    // Warm Slate secondary text & subtitles (#6E6862)
+    static let secondaryText = Color(hex: "#6E6862")
+    // Warm Terracotta Red accent & top pointer fill (#E0533C)
+    static let accentTerracotta = Color(hex: "#E0533C")
+    // Fresh Pistachio Green add (+) action button fill (#4EA374)
+    static let addButtonGreen = Color(hex: "#4EA374")
 
-    /// Curated muted pastel and editorial wheel slice colors.
+    /// Wheel slice fill and contrasting label text pair.
     struct SliceAppearance {
         let fill: Color
         let text: Color
     }
 
     static let slicePalette: [SliceAppearance] = [
-        // Sage
+        // 1. Warm Terracotta Red (#E0533C) with #FFFFFF label text
         SliceAppearance(
-            fill: Color(red: 158 / 255, green: 178 / 255, blue: 157 / 255),
-            text: primaryText
+            fill: Color(hex: "#E0533C"),
+            text: Color(hex: "#FFFFFF")
         ),
-        // Terracotta
+        // 2. French Cobalt Blue (#3E6FE3) with #FFFFFF label text
         SliceAppearance(
-            fill: Color(red: 204 / 255, green: 135 / 255, blue: 111 / 255),
-            text: Color(red: 253 / 255, green: 251 / 255, blue: 248 / 255)
+            fill: Color(hex: "#3E6FE3"),
+            text: Color(hex: "#FFFFFF")
         ),
-        // Dusty Blue
+        // 3. Sunlit Marigold (#F3A832) with #1F2436 label text
         SliceAppearance(
-            fill: Color(red: 142 / 255, green: 166 / 255, blue: 184 / 255),
-            text: primaryText
+            fill: Color(hex: "#F3A832"),
+            text: Color(hex: "#1F2436")
         ),
-        // Soft Blush
+        // 4. Fresh Pistachio Green (#4EA374) with #1F2436 label text
         SliceAppearance(
-            fill: Color(red: 219 / 255, green: 180 / 255, blue: 176 / 255),
-            text: primaryText
+            fill: Color(hex: "#4EA374"),
+            text: Color(hex: "#1F2436")
         ),
-        // Warm Sand
+        // 5. Warm Rose Blush (#F293A2) with #1F2436 label text
         SliceAppearance(
-            fill: Color(red: 217 / 255, green: 198 / 255, blue: 169 / 255),
-            text: primaryText
+            fill: Color(hex: "#F293A2"),
+            text: Color(hex: "#1F2436")
         ),
-        // Charcoal
+        // 6. Deep Ink Navy (#1F2436) with #FFFFFF label text
         SliceAppearance(
-            fill: Color(red: 70 / 255, green: 67 / 255, blue: 64 / 255),
-            text: Color(red: 250 / 255, green: 248 / 255, blue: 245 / 255)
-        ),
-        // Muted Olive (for extra custom options)
-        SliceAppearance(
-            fill: Color(red: 173 / 255, green: 172 / 255, blue: 138 / 255),
-            text: primaryText
-        ),
-        // Warm Taupe (for extra custom options)
-        SliceAppearance(
-            fill: Color(red: 173 / 255, green: 148 / 255, blue: 134 / 255),
-            text: Color(red: 253 / 255, green: 251 / 255, blue: 248 / 255)
+            fill: Color(hex: "#1F2436"),
+            text: Color(hex: "#FFFFFF")
         )
     ]
 

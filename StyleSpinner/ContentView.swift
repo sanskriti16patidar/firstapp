@@ -85,7 +85,7 @@ struct ContentView: View {
                 } label: {
                     Text(category.rawValue)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(isSelected ? StyleTheme.background : StyleTheme.secondaryText)
+                        .foregroundStyle(isSelected ? StyleTheme.cardBackground : StyleTheme.secondaryText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .frame(maxWidth: .infinity)

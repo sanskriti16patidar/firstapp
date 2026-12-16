@@ -82,7 +82,7 @@ struct CustomizeOptionsSection: View {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(StyleTheme.border, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.04), radius: 10, x: 0, y: 5)
+        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 4)
         .animation(.easeInOut(duration: 0.25), value: isExpanded)
         .animation(.easeInOut(duration: 0.2), value: store.guardrailMessage)
     }
@@ -105,7 +105,7 @@ struct CustomizeOptionsSection: View {
                     .padding(.vertical, 4)
                     .background(
                         Capsule()
-                            .fill(StyleTheme.subtleSurface)
+                            .fill(StyleTheme.tagBackground)
                     )
 
                 Spacer()
@@ -121,7 +121,9 @@ struct CustomizeOptionsSection: View {
     }
 
     private var addOptionBar: some View {
-        HStack(spacing: 10) {
+        let isInputEmpty = newOptionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+
+        return HStack(spacing: 10) {
             TextField("Add to \(store.selectedCategory.rawValue)...", text: $newOptionText)
                 .font(.system(size: 15, design: .rounded))
                 .foregroundStyle(StyleTheme.primaryText)
@@ -140,16 +142,18 @@ struct CustomizeOptionsSection: View {
             Button {
                 submitNewOption()
             } label: {
-                Image(systemName: "plus.circle.fill")
-                    .font(.system(size: 30))
-                    .foregroundStyle(
-                        newOptionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        ? StyleTheme.secondaryText.opacity(0.45)
-                        : StyleTheme.primaryText
-                    )
+                ZStack {
+                    Circle()
+                        .fill(StyleTheme.addButtonGreen.opacity(isInputEmpty ? 0.45 : 1.0))
+                        .frame(width: 32, height: 32)
+
+                    Image(systemName: "plus")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(StyleTheme.cardBackground)
+                }
             }
             .buttonStyle(.plain)
-            .disabled(newOptionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.isSpinning)
+            .disabled(isInputEmpty || store.isSpinning)
             .accessibilityLabel("Add custom option")
         }
     }
@@ -162,7 +166,7 @@ struct CustomizeOptionsSection: View {
                 Image(systemName: option.isEnabled ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 22))
                     .foregroundStyle(
-                        option.isEnabled ? StyleTheme.accentTerracotta : StyleTheme.secondaryText.opacity(0.5)
+                        option.isEnabled ? StyleTheme.primaryText : StyleTheme.secondaryText.opacity(0.5)
                     )
             }
             .buttonStyle(.plain)
@@ -213,7 +217,7 @@ struct CustomizeOptionsSection: View {
                     .padding(.vertical, 7)
                     .background(
                         Capsule()
-                            .fill(StyleTheme.subtleSurface)
+                            .fill(StyleTheme.tagBackground)
                     )
             }
             .buttonStyle(.plain)

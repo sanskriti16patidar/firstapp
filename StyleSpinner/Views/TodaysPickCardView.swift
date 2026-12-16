@@ -23,7 +23,7 @@ struct TodaysPickCardView: View {
             HStack(spacing: 10) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(StyleTheme.subtleSurface)
+                        .fill(StyleTheme.tagBackground)
                         .frame(width: 36, height: 36)
 
                     Image(systemName: pick?.symbolName ?? category.symbolName)
@@ -78,7 +78,7 @@ struct TodaysPickCardView: View {
                         .padding(.vertical, 6)
                         .background(
                             Capsule()
-                                .fill(StyleTheme.subtleSurface)
+                                .fill(StyleTheme.tagBackground)
                         )
                 }
                 Spacer(minLength: 0)
@@ -93,7 +93,7 @@ struct TodaysPickCardView: View {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(StyleTheme.border, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.05), radius: 12, x: 0, y: 6)
+        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 4)
     }
 }
 

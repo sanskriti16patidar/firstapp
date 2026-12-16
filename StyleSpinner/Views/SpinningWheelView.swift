@@ -65,11 +65,7 @@ struct SpinningWheelView: View {
             .clipShape(Circle())
             .overlay(
                 Circle()
-                    .stroke(StyleTheme.cardBackground, lineWidth: 5)
-            )
-            .overlay(
-                Circle()
-                    .stroke(StyleTheme.border, lineWidth: 1.5)
+                    .stroke(StyleTheme.background, lineWidth: 5)
             )
             .shadow(color: Color.black.opacity(0.08), radius: 14, x: 0, y: 8)
             .rotationEffect(.degrees(rotation))
@@ -83,23 +79,23 @@ struct SpinningWheelView: View {
             Button(action: onSpin) {
                 VStack(spacing: 2) {
                     Image(systemName: isSpinning ? "sparkles" : "arrow.triangle.2.circlepath")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 14, weight: .bold))
                     Text(isSpinning ? "SPINNING" : "TAP TO\nSPIN")
                         .font(.system(size: 10, weight: .bold, design: .rounded))
                         .multilineTextAlignment(.center)
                         .tracking(0.8)
                 }
-                .foregroundStyle(StyleTheme.background)
+                .foregroundStyle(StyleTheme.primaryText)
                 .frame(width: centerButtonSize, height: centerButtonSize)
                 .background(
                     Circle()
-                        .fill(StyleTheme.primaryText)
+                        .fill(StyleTheme.cardBackground)
                 )
                 .overlay(
                     Circle()
-                        .stroke(StyleTheme.cardBackground, lineWidth: 4)
+                        .stroke(StyleTheme.background, lineWidth: 3)
                 )
-                .shadow(color: Color.black.opacity(0.16), radius: 8, x: 0, y: 4)
+                .shadow(color: Color.black.opacity(0.14), radius: 8, x: 0, y: 4)
                 .scaleEffect(isSpinning ? 0.95 : 1.0)
                 .animation(.easeInOut(duration: 0.2), value: isSpinning)
             }
@@ -130,7 +126,7 @@ struct SpinningWheelView: View {
                     .fill(appearance.fill)
                     .overlay(
                         WheelSliceShape(startAngle: start, endAngle: end)
-                            .stroke(StyleTheme.background.opacity(0.85), lineWidth: 2)
+                            .stroke(StyleTheme.background, lineWidth: 2)
                     )
             }
         }
@@ -169,17 +165,21 @@ struct SpinningWheelView: View {
     private var pointerIndicator: some View {
         VStack(spacing: -3) {
             Circle()
-                .fill(StyleTheme.primaryText)
+                .fill(StyleTheme.accentTerracotta)
                 .frame(width: 10, height: 10)
+                .overlay(
+                    Circle()
+                        .stroke(StyleTheme.cardBackground, lineWidth: 1.5)
+                )
             WheelPointerShape()
-                .fill(StyleTheme.primaryText)
+                .fill(StyleTheme.accentTerracotta)
                 .frame(width: 22, height: 22)
                 .overlay(
                     WheelPointerShape()
                         .stroke(StyleTheme.cardBackground, lineWidth: 1.5)
                 )
         }
-        .shadow(color: Color.black.opacity(0.2), radius: 4, x: 0, y: 2)
+        .shadow(color: Color.black.opacity(0.18), radius: 4, x: 0, y: 2)
         .accessibilityHidden(true)
     }
 }
