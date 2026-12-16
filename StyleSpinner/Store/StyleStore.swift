@@ -2,8 +2,8 @@
 //  StyleStore.swift
 //  StyleSpinner
 //
-//  Manages categories, wheel spin physics/math, directional flicks, power-charge spins,
-//  mechanical haptics & synthesized sound, confetti bursts, lookbook vault, and UserDefaults persistence.
+//  Manages categories, wheel spin physics/math, haptics, custom option editing,
+//  and UserDefaults persistence.
 //
 
 import Foundation
@@ -22,20 +22,6 @@ final class StyleStore {
     var currentPickByCategory: [StyleCategory: StyleOption] = [:]
     var guardrailMessage: String?
 
-    // Crazy Studio & Feedback State
-    var pointerKickAngle: Double = 0
-    var confettiBurstID: UUID?
-    var isSoundEnabled: Bool {
-        didSet {
-            userDefaults.set(isSoundEnabled, forKey: soundKey)
-        }
-    }
-    var savedLooks: [SavedLook] = []
-    var totalSpins: Int = 0
-    var spinStreak: Int = 0
-    var showTripleSpinStudio: Bool = false
-    var showLookbookVault: Bool = false
-
     // MARK: - Constants & Persistence
 
     static let minimumActiveOptions = 2
@@ -43,25 +29,14 @@ final class StyleStore {
 
     private let userDefaults: UserDefaults
     private let storageKey = "StyleSpinner.optionsByCategory.v1"
-    private let savedLooksKey = "StyleSpinner.savedLooks.v1"
-    private let soundKey = "StyleSpinner.soundEnabled.v1"
-    private let totalSpinsKey = "StyleSpinner.totalSpins.v1"
-    private let streakKey = "StyleSpinner.spinStreak.v1"
-    private let lastSpinDayKey = "StyleSpinner.lastSpinDay.v1"
-
     private var spinTask: Task<Void, Never>?
     private var guardrailTask: Task<Void, Never>?
-    private var lastManualBucket: Int = 0
 
     // MARK: - Init
 
     init(userDefaults: UserDefaults = .standard) {
         self.userDefaults = userDefaults
         self.optionsByCategory = Self.loadOptions(from: userDefaults, key: "StyleSpinner.optionsByCategory.v1")
-        self.savedLooks = Self.loadSavedLooks(from: userDefaults, key: "StyleSpinner.savedLooks.v1")
-        self.isSoundEnabled = userDefaults.object(forKey: "StyleSpinner.soundEnabled.v1") as? Bool ?? true
-        self.totalSpins = userDefaults.integer(forKey: "StyleSpinner.totalSpins.v1")
-        self.spinStreak = userDefaults.integer(forKey: "StyleSpinner.spinStreak.v1")
     }
 
     // MARK: - Derived Properties
@@ -81,26 +56,6 @@ final class StyleStore {
         currentPickByCategory[selectedCategory]
     }
 
-    /// Checks whether all 3 categories currently have a spun pick ready for a full lookbook card.
-    var currentTripleCombo: SavedLook? {
-        guard let outfit = currentPickByCategory[.dailyOutfit],
-              let vibe = currentPickByCategory[.vibe],
-              let palette = currentPickByCategory[.colorPalette]
-        else {
-            return nil
-        }
-
-        let mergedTags = Array((outfit.tags.prefix(1) + vibe.tags.prefix(1) + palette.tags.prefix(1)))
-        let score = Self.compatibilityScore(outfit: outfit.title, vibe: vibe.title, palette: palette.title)
-        return SavedLook(
-            outfit: outfit.title,
-            vibe: vibe.title,
-            palette: palette.title,
-            tags: mergedTags.isEmpty ? ["Curated", "Editorial", "Ready"] : mergedTags,
-            matchScore: score
-        )
-    }
-
     // MARK: - Category Switching
 
     func selectCategory(_ category: StyleCategory) {
@@ -111,42 +66,30 @@ final class StyleStore {
         triggerImpact(style: .light)
     }
 
-    // MARK: - Wheel Spin, Flick & Power Charge
+    // MARK: - Wheel Spin & Math
 
-    /// Standard spin entrypoint (tapping center hub, wheel, or shaking phone).
+    /// Spins the wheel smoothly over 3.5 seconds, fires decelerating tick haptics,
+    /// and selects the exact slice aligned with the 12 o'clock pointer.
     func spinWheel() {
-        spinWheel(direction: 1.0, power: 0.35)
-    }
-
-    /// Spins the wheel smoothly with optional direction (+1 clockwise / -1 counter-clockwise)
-    /// and charge power (`0.0` normal to `1.0` hyper-spin), triggering peg ticks, needle kicks,
-    /// synthesized clicks, confetti, and streak updates.
-    func spinWheel(direction: Double, power: Double) {
         let slices = activeOptions
         guard !isSpinning, slices.count >= Self.minimumActiveOptions else { return }
 
-        let clampedPower = min(max(power, 0.0), 1.0)
-        let normalizedDirection: Double = direction < 0 ? -1.0 : 1.0
-        let duration = Self.spinDuration + clampedPower * 1.1
-        let extraFullSpins = Int(round(clampedPower * 5.0))
-
         isSpinning = true
         guardrailMessage = nil
-        triggerImpact(style: clampedPower > 0.65 ? .heavy : .medium)
+        triggerImpact(style: .medium)
 
         let sliceAngle = 360.0 / Double(slices.count)
         let targetAngle = Self.nextSpinTargetAngle(
             from: wheelRotation,
-            sliceCount: slices.count,
-            direction: normalizedDirection,
-            extraFullSpins: extraFullSpins
+            sliceCount: slices.count
         )
         let startRotation = wheelRotation
 
-        withAnimation(.easeOut(duration: duration)) {
+        withAnimation(.easeOut(duration: Self.spinDuration)) {
             wheelRotation = targetAngle
         }
 
+        // Track slice-boundary crossings and trigger final result haptic at 3.5s.
         spinTask?.cancel()
         spinTask = Task { [weak self] in
             guard let self else { return }
@@ -155,24 +98,23 @@ final class StyleStore {
 
             while !Task.isCancelled {
                 let elapsed = Date().timeIntervalSince(startTime)
-                let progress = min(max(elapsed / duration, 0), 1)
+                let progress = min(max(elapsed / Self.spinDuration, 0), 1)
 
                 // Match SwiftUI's easeOut curve approximation so ticks slow down with the wheel.
-                let easedProgress = 1.0 - pow(1.0 - progress, 2.25)
+                let easedProgress = 1.0 - pow(1.0 - progress, 2.2)
                 let estimatedRotation = startRotation + (targetAngle - startRotation) * easedProgress
                 let currentBucket = Int(floor(estimatedRotation / sliceAngle))
 
-                if currentBucket != lastTickBucket && progress < 0.97 {
+                if currentBucket != lastTickBucket && progress < 0.96 {
                     lastTickBucket = currentBucket
-                    let intensity = max(0.32, 1.0 - progress * 0.62)
-                    self.triggerPegFeedback(direction: normalizedDirection, intensity: intensity)
+                    self.triggerImpact(style: .light, intensity: max(0.35, 1.0 - progress * 0.6))
                 }
 
                 if progress >= 1.0 {
                     break
                 }
 
-                try? await Task.sleep(for: .milliseconds(28))
+                try? await Task.sleep(for: .milliseconds(32))
             }
 
             guard !Task.isCancelled else { return }
@@ -185,38 +127,14 @@ final class StyleStore {
                 self.currentPickByCategory[self.selectedCategory] = slices[winningIndex]
             }
             self.isSpinning = false
-            self.recordSpinCompletion()
-            self.confettiBurstID = UUID()
-            self.triggerImpact(style: .rigid, intensity: 0.95)
+            self.triggerImpact(style: .rigid, intensity: 0.9)
             self.triggerNotification(type: .success)
-            if self.isSoundEnabled {
-                SoundEngine.shared.playWinChime()
-            }
-        }
-    }
-
-    /// Updates rotation interactively during a finger-drag flick and emits tactile peg clicks.
-    func updateManualDragRotation(_ newRotation: Double, delta: Double) {
-        guard !isSpinning, activeOptions.count >= Self.minimumActiveOptions else { return }
-        wheelRotation = newRotation
-
-        let sliceAngle = 360.0 / Double(activeOptions.count)
-        let bucket = Int(floor(newRotation / sliceAngle))
-        if bucket != lastManualBucket {
-            lastManualBucket = bucket
-            triggerPegFeedback(direction: delta >= 0 ? 1.0 : -1.0, intensity: 0.55)
         }
     }
 
     /// Generates a multi-rotation target angle that always avoids landing right on a slice divider.
-    static func nextSpinTargetAngle(
-        from currentRotation: Double,
-        sliceCount: Int,
-        direction: Double = 1.0,
-        extraFullSpins: Int = 0
-    ) -> Double {
-        let baseSpins = Int.random(in: 5...7) + max(0, extraFullSpins)
-        let fullSpins = Double(baseSpins) * 360.0
+    static func nextSpinTargetAngle(from currentRotation: Double, sliceCount: Int) -> Double {
+        let fullSpins = Double(Int.random(in: 5...7)) * 360.0
         let sliceAngle = 360.0 / Double(max(sliceCount, 1))
         let safeMargin = min(sliceAngle * 0.14, 8.0)
 
@@ -230,11 +148,10 @@ final class StyleStore {
             randomOffset -= safeMargin
         }
 
-        let delta = fullSpins + randomOffset
-        return direction < 0 ? (currentRotation - delta) : (currentRotation + delta)
+        return currentRotation + fullSpins + randomOffset
     }
 
-    /// Calculates which slice index sits under the fixed 12 o'clock needle for a given wheel rotation.
+    /// Calculates which slice index sits under the fixed 12 o'clock needle for a given clockwise rotation.
     ///
     /// Slices are drawn clockwise starting from -90° (12 o'clock):
     /// Slice `i` spans `[-90° + i * sliceAngle, -90° + (i + 1) * sliceAngle]`.
@@ -244,70 +161,6 @@ final class StyleStore {
         let normalized = ((-rotation).truncatingRemainder(dividingBy: 360.0) + 360.0)
             .truncatingRemainder(dividingBy: 360.0)
         return Int(normalized / sliceAngle) % sliceCount
-    }
-
-    // MARK: - Lookbook Vault & Triple Spin Support
-
-    func activeOptions(for category: StyleCategory) -> [StyleOption] {
-        (optionsByCategory[category] ?? []).filter(\.isEnabled)
-    }
-
-    func applyTripleResult(outfit: StyleOption, vibe: StyleOption, palette: StyleOption) {
-        currentPickByCategory[.dailyOutfit] = outfit
-        currentPickByCategory[.vibe] = vibe
-        currentPickByCategory[.colorPalette] = palette
-        recordSpinCompletion()
-        confettiBurstID = UUID()
-        if isSoundEnabled {
-            SoundEngine.shared.playWinChime()
-        }
-        triggerNotification(type: .success)
-    }
-
-    func saveLook(_ look: SavedLook) {
-        let alreadyExists = savedLooks.contains {
-            $0.outfit == look.outfit && $0.vibe == look.vibe && $0.palette == look.palette
-        }
-        guard !alreadyExists else {
-            triggerImpact(style: .light)
-            return
-        }
-
-        savedLooks.insert(look, at: 0)
-        persistSavedLooks()
-        triggerNotification(type: .success)
-    }
-
-    func isLookSaved(_ look: SavedLook) -> Bool {
-        savedLooks.contains {
-            $0.outfit == look.outfit && $0.vibe == look.vibe && $0.palette == look.palette
-        }
-    }
-
-    func deleteSavedLook(_ look: SavedLook) {
-        savedLooks.removeAll { $0.id == look.id }
-        persistSavedLooks()
-        triggerImpact(style: .medium)
-    }
-
-    /// Deterministic style synergy score between 88% and 99% for any 3-part lookbook recipe.
-    static func compatibilityScore(outfit: String, vibe: String, palette: String) -> Int {
-        let combined = "\(outfit)|\(vibe)|\(palette)"
-        let hash = combined.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) }
-        return 88 + abs(hash) % 12
-    }
-
-    /// Playful wardrobe persona label derived from total spins and saved looks.
-    var stylePersona: String {
-        if totalSpins >= 25 || savedLooks.count >= 6 {
-            return "Editorial Director"
-        } else if totalSpins >= 10 || savedLooks.count >= 3 {
-            return "Lookbook Curator"
-        } else if totalSpins >= 3 {
-            return "Runway Explorer"
-        } else {
-            return "Fresh Muse"
-        }
     }
 
     // MARK: - Option Management (Add, Toggle, Delete, Reset)
@@ -405,50 +258,10 @@ final class StyleStore {
 
     // MARK: - Private Helpers
 
-    private func triggerPegFeedback(direction: Double, intensity: Double) {
-        triggerImpact(style: .light, intensity: intensity)
-        if isSoundEnabled {
-            SoundEngine.shared.playTick(intensity: intensity)
-        }
-
-        let kick = direction >= 0 ? -18.0 : 18.0
-        withAnimation(.interactiveSpring(response: 0.08, dampingFraction: 0.55)) {
-            pointerKickAngle = kick
-        }
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(55))
-            withAnimation(.spring(response: 0.18, dampingFraction: 0.6)) {
-                self?.pointerKickAngle = 0
-            }
-        }
-    }
-
-    private func recordSpinCompletion() {
-        totalSpins += 1
-        userDefaults.set(totalSpins, forKey: totalSpinsKey)
-
-        let calendar = Calendar.current
-        let todayStart = calendar.startOfDay(for: .now)
-        if let lastDay = userDefaults.object(forKey: lastSpinDayKey) as? Date {
-            let lastStart = calendar.startOfDay(for: lastDay)
-            let dayDelta = calendar.dateComponents([.day], from: lastStart, to: todayStart).day ?? 0
-            if dayDelta == 1 {
-                spinStreak += 1
-            } else if dayDelta > 1 || spinStreak == 0 {
-                spinStreak = 1
-            }
-        } else {
-            spinStreak = 1
-        }
-        userDefaults.set(todayStart, forKey: lastSpinDayKey)
-        userDefaults.set(spinStreak, forKey: streakKey)
-    }
-
     private func cancelPendingSpin() {
         spinTask?.cancel()
         spinTask = nil
         isSpinning = false
-        pointerKickAngle = 0
     }
 
     private func showGuardrail(_ message: String) {
@@ -472,12 +285,6 @@ final class StyleStore {
         }
     }
 
-    private func persistSavedLooks() {
-        if let encoded = try? JSONEncoder().encode(savedLooks) {
-            userDefaults.set(encoded, forKey: savedLooksKey)
-        }
-    }
-
     private static func loadOptions(
         from userDefaults: UserDefaults,
         key: String
@@ -498,25 +305,13 @@ final class StyleStore {
         return result
     }
 
-    private static func loadSavedLooks(
-        from userDefaults: UserDefaults,
-        key: String
-    ) -> [SavedLook] {
-        guard let data = userDefaults.data(forKey: key),
-              let decoded = try? JSONDecoder().decode([SavedLook].self, from: data)
-        else {
-            return []
-        }
-        return decoded
-    }
-
-    func triggerImpact(style: UIImpactFeedbackGenerator.FeedbackStyle, intensity: CGFloat = 1.0) {
+    private func triggerImpact(style: UIImpactFeedbackGenerator.FeedbackStyle, intensity: CGFloat = 1.0) {
         let generator = UIImpactFeedbackGenerator(style: style)
         generator.prepare()
         generator.impactOccurred(intensity: intensity)
     }
 
-    func triggerNotification(type: UINotificationFeedbackGenerator.FeedbackType) {
+    private func triggerNotification(type: UINotificationFeedbackGenerator.FeedbackType) {
         let generator = UINotificationFeedbackGenerator()
         generator.prepare()
         generator.notificationOccurred(type)
