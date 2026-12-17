@@ -800,26 +800,30 @@ struct LoggedDayLook: Codable, Equatable {
     let primaryHex: String
 }
 
-/// Warm Linen & Couture Atelier Dial theme tokens.
+/// Cosmos-inspired Deep Obsidian, Warm Alabaster & Archival Specimen theme tokens.
 enum StyleTheme {
-    /// Warm Linen main screen background (#FBF5EC)
-    static let background = Color(hex: "#FBF5EC")
-    /// Crisp White elevated card & container surface (#FFFFFF)
-    static let cardBackground = Color(hex: "#FFFFFF")
-    /// Warm Sand segmented pill & input container surface (#EFE8DD)
-    static let subtleSurface = Color(hex: "#EFE8DD")
-    /// Soft Linen-Sand tag background (#F3EFE8)
-    static let tagBackground = Color(hex: "#F3EFE8")
-    /// Warm subtle hairline border (#E5DDD0)
-    static let border = Color(hex: "#E5DDD0")
-    /// Deep Ink Navy primary text, active pill & active checkmarks (#1F2436)
-    static let primaryText = Color(hex: "#1F2436")
-    /// Warm Slate secondary text & subtitles (#6E6862)
-    static let secondaryText = Color(hex: "#6E6862")
-    /// Warm Terracotta Red accent & top needle pointer fill (#E0533C)
-    static let accentTerracotta = Color(hex: "#E0533C")
-    /// Fresh Pistachio Green add (+) action button fill (#4EA374)
-    static let addButtonGreen = Color(hex: "#4EA374")
+    /// Deep Cosmic Obsidian main canvas (#0A0A0B)
+    static let background = Color(hex: "#0A0A0B")
+    /// Elevated Cosmic Charcoal card & pill surface (#141416)
+    static let cardBackground = Color(hex: "#141416")
+    /// Muted Graphite segmented & secondary pill surface (#1C1C1F)
+    static let subtleSurface = Color(hex: "#1C1C1F")
+    /// Archival Alabaster Specimen mat (#F2EFE9) for crisp studio garment cutouts
+    static let specimenMat = Color(hex: "#F2EFE9")
+    /// Deep Ink (#111113) for labels sitting on the alabaster specimen mat or ivory CTA
+    static let specimenInk = Color(hex: "#111113")
+    /// Subtle charcoal tag background (#18181B)
+    static let tagBackground = Color(hex: "#18181B")
+    /// Razor-thin Cosmos hairline border
+    static let border = Color.white.opacity(0.11)
+    /// Warm Alabaster primary text (#F5F3EE)
+    static let primaryText = Color(hex: "#F5F3EE")
+    /// Muted Cosmos Taupe secondary text & metadata (#8E8C86)
+    static let secondaryText = Color(hex: "#8E8C86")
+    /// Restrained Cosmos Ember dot accent (#E05A47)
+    static let accentTerracotta = Color(hex: "#E05A47")
+    /// Muted Sage-Emerald logged confirmation tint (#459B6E)
+    static let addButtonGreen = Color(hex: "#459B6E")
 
     /// Wheel slice fill and contrasting label text pair.
     struct SliceAppearance {
@@ -827,27 +831,27 @@ enum StyleTheme {
         let text: Color
     }
 
-    /// Couture Atelier Dial palette: serene tonal ivory, parchment, sand, and stone segments.
+    /// Cosmic Orbit Dial palette: serene dark obsidian, slate-graphite, and charcoal segments.
     static let atelierPalette: [SliceAppearance] = [
-        SliceAppearance(fill: Color(hex: "#FFFFFF"), text: primaryText),
-        SliceAppearance(fill: Color(hex: "#F3ECE1"), text: primaryText),
-        SliceAppearance(fill: Color(hex: "#EAE0D0"), text: primaryText),
-        SliceAppearance(fill: Color(hex: "#F8F3EA"), text: primaryText),
-        SliceAppearance(fill: Color(hex: "#EDE5D8"), text: primaryText),
-        SliceAppearance(fill: Color(hex: "#E4EAE4"), text: primaryText)
+        SliceAppearance(fill: Color(hex: "#141417"), text: primaryText),
+        SliceAppearance(fill: Color(hex: "#1B1B1F"), text: primaryText),
+        SliceAppearance(fill: Color(hex: "#17171B"), text: primaryText),
+        SliceAppearance(fill: Color(hex: "#202025"), text: primaryText),
+        SliceAppearance(fill: Color(hex: "#161619"), text: primaryText),
+        SliceAppearance(fill: Color(hex: "#1D1D22"), text: primaryText)
     ]
 
-    /// Editorial swatch palette used for Customize Options dot accents.
+    /// Restrained monochrome & warm stone dot accents for Customize Dial rows.
     static let slicePalette: [SliceAppearance] = [
-        SliceAppearance(fill: Color(hex: "#E0533C"), text: Color(hex: "#FFFFFF")),
-        SliceAppearance(fill: Color(hex: "#1F2436"), text: Color(hex: "#FFFFFF")),
+        SliceAppearance(fill: Color(hex: "#F5F3EE"), text: specimenInk),
+        SliceAppearance(fill: Color(hex: "#8E8C86"), text: Color(hex: "#FFFFFF")),
         SliceAppearance(fill: Color(hex: "#C48A69"), text: Color(hex: "#FFFFFF")),
-        SliceAppearance(fill: Color(hex: "#4EA374"), text: Color(hex: "#FFFFFF")),
-        SliceAppearance(fill: Color(hex: "#8E7B70"), text: Color(hex: "#FFFFFF")),
-        SliceAppearance(fill: Color(hex: "#3E6FE3"), text: Color(hex: "#FFFFFF"))
+        SliceAppearance(fill: Color(hex: "#E05A47"), text: Color(hex: "#FFFFFF")),
+        SliceAppearance(fill: Color(hex: "#585753"), text: Color(hex: "#FFFFFF")),
+        SliceAppearance(fill: Color(hex: "#D6C5AD"), text: specimenInk)
     ]
 
-    /// Returns a subtle luxury dial slice color while avoiding adjacent duplicates.
+    /// Returns a dark Cosmos dial slice color while avoiding adjacent duplicates.
     static func atelierSliceAppearance(
         at index: Int,
         totalCount: Int,
@@ -855,8 +859,8 @@ enum StyleTheme {
     ) -> SliceAppearance {
         if isHighlighted {
             return SliceAppearance(
-                fill: Color(hex: "#FBE9E3"),
-                text: accentTerracotta
+                fill: primaryText,
+                text: specimenInk
             )
         }
         let paletteCount = atelierPalette.count

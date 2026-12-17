@@ -75,21 +75,20 @@ struct FlatLayCollageCanvas: View {
                         .animation(.spring(response: 0.3, dampingFraction: 0.78), value: isDragging)
                     }
 
-                    // Top-left swatches + top-right studio micro controls
+                    // Top-left swatches + top-right Cosmos micro controls
                     VStack {
                         HStack {
                             HStack(spacing: 5) {
                                 ForEach(board.swatches, id: \.self) { hex in
                                     Circle()
                                         .fill(Color(hex: hex))
-                                        .frame(width: 11, height: 11)
-                                        .overlay(Circle().stroke(Color.white, lineWidth: 1.5))
-                                        .shadow(color: Color.black.opacity(0.08), radius: 2, x: 0, y: 1)
+                                        .frame(width: 10, height: 10)
+                                        .overlay(Circle().stroke(Color.white.opacity(0.45), lineWidth: 0.75))
                                 }
                             }
                             .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
-                            .background(Capsule().fill(StyleTheme.cardBackground.opacity(0.92)))
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(StyleTheme.specimenInk.opacity(0.86)))
 
                             Spacer()
 
@@ -103,15 +102,15 @@ struct FlatLayCollageCanvas: View {
                                     } label: {
                                         HStack(spacing: 4) {
                                             Image(systemName: "wand.and.stars")
-                                                .font(.system(size: 10.5, weight: .semibold))
+                                                .font(.system(size: 10.5, weight: .medium))
                                             Text("Restyle")
-                                                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                                .font(.system(size: 10.5, weight: .medium))
                                         }
                                         .foregroundStyle(StyleTheme.primaryText)
                                         .padding(.horizontal, 9)
                                         .frame(height: 26)
-                                        .background(Capsule().fill(StyleTheme.cardBackground.opacity(0.94)))
-                                        .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
+                                        .background(Capsule().fill(StyleTheme.specimenInk.opacity(0.86)))
+                                        .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 0.75))
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityLabel("Restyle outfit pairing")
@@ -126,16 +125,16 @@ struct FlatLayCollageCanvas: View {
                                                     .tint(StyleTheme.primaryText)
                                             } else {
                                                 Image(systemName: "photo.badge.plus")
-                                                    .font(.system(size: 11, weight: .semibold))
+                                                    .font(.system(size: 10.5, weight: .medium))
                                             }
                                             Text(isImportingPhoto ? "Cutting..." : "My Piece")
-                                                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                                .font(.system(size: 10.5, weight: .medium))
                                         }
                                         .foregroundStyle(StyleTheme.primaryText)
                                         .padding(.horizontal, 9)
                                         .frame(height: 26)
-                                        .background(Capsule().fill(StyleTheme.cardBackground.opacity(0.94)))
-                                        .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
+                                        .background(Capsule().fill(StyleTheme.specimenInk.opacity(0.86)))
+                                        .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 0.75))
                                     }
                                     .disabled(isImportingPhoto)
                                     .accessibilityLabel("Import your own clothing photo onto the flat-lay")
@@ -147,11 +146,11 @@ struct FlatLayCollageCanvas: View {
                                     }
                                 } label: {
                                     Image(systemName: showLabels ? "tag.fill" : "tag")
-                                        .font(.system(size: 11, weight: .semibold))
+                                        .font(.system(size: 10.5, weight: .medium))
                                         .foregroundStyle(StyleTheme.primaryText)
                                         .frame(width: 26, height: 26)
-                                        .background(Circle().fill(StyleTheme.cardBackground.opacity(0.94)))
-                                        .overlay(Circle().stroke(StyleTheme.border, lineWidth: 0.75))
+                                        .background(Circle().fill(StyleTheme.specimenInk.opacity(0.86)))
+                                        .overlay(Circle().stroke(Color.white.opacity(0.14), lineWidth: 0.75))
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Toggle garment labels")
@@ -164,11 +163,11 @@ struct FlatLayCollageCanvas: View {
                                         }
                                     } label: {
                                         Image(systemName: "arrow.uturn.backward")
-                                            .font(.system(size: 11, weight: .semibold))
+                                            .font(.system(size: 10.5, weight: .medium))
                                             .foregroundStyle(StyleTheme.primaryText)
                                             .frame(width: 26, height: 26)
-                                            .background(Circle().fill(StyleTheme.cardBackground.opacity(0.94)))
-                                            .overlay(Circle().stroke(StyleTheme.border, lineWidth: 0.75))
+                                            .background(Circle().fill(StyleTheme.specimenInk.opacity(0.86)))
+                                            .overlay(Circle().stroke(Color.white.opacity(0.14), lineWidth: 0.75))
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityLabel("Reset collage layout")
@@ -188,8 +187,8 @@ struct FlatLayCollageCanvas: View {
             }
             .frame(height: 300)
 
-            Text("Drag garments to style · Tap Restyle for another pairing or My Piece to import Photos")
-                .font(.system(size: 11, weight: .medium, design: .rounded))
+            Text("Drag elements to arrange · Restyle for another pairing or import My Piece")
+                .font(.system(size: 11, weight: .regular))
                 .foregroundStyle(StyleTheme.secondaryText)
                 .multilineTextAlignment(.center)
         }
@@ -243,12 +242,12 @@ struct FlatLayCollageCanvas: View {
 
     private var studioBackdrop: some View {
         ZStack {
-            StyleTheme.cardBackground
+            StyleTheme.specimenMat
 
-            // Subtle architectural dot grid like a digital styling moodboard
+            // Subtle architectural dot grid like an archival Cosmos specimen sheet
             Canvas { context, size in
                 let step: CGFloat = 22
-                let dotColor = StyleTheme.secondaryText.opacity(0.13)
+                let dotColor = StyleTheme.specimenInk.opacity(0.12)
                 var x: CGFloat = 16
                 while x < size.width - 10 {
                     var y: CGFloat = 16

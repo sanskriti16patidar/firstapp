@@ -26,9 +26,9 @@ struct FlatLayGarmentView: View {
                     Button(action: onRemove) {
                         Image(systemName: "xmark")
                             .font(.system(size: 8.5, weight: .bold))
-                            .foregroundStyle(StyleTheme.cardBackground)
+                            .foregroundStyle(StyleTheme.primaryText)
                             .frame(width: 18, height: 18)
-                            .background(Circle().fill(StyleTheme.primaryText.opacity(0.82)))
+                            .background(Circle().fill(StyleTheme.specimenInk.opacity(0.86)))
                     }
                     .buttonStyle(.plain)
                     .offset(x: 4, y: -4)
@@ -38,18 +38,19 @@ struct FlatLayGarmentView: View {
 
             if showLabel {
                 Text(label)
-                    .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-                    .foregroundStyle(StyleTheme.primaryText)
+                    .font(.system(size: 9.5, weight: .medium))
+                    .tracking(-0.1)
+                    .foregroundStyle(StyleTheme.specimenInk)
                     .lineLimit(1)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2.5)
                     .background(
                         Capsule()
-                            .fill(StyleTheme.cardBackground.opacity(0.94))
+                            .fill(Color.white.opacity(0.92))
                     )
                     .overlay(
                         Capsule()
-                            .stroke(StyleTheme.border, lineWidth: 0.75)
+                            .stroke(Color.black.opacity(0.10), lineWidth: 0.65)
                     )
             }
         }

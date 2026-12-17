@@ -31,7 +31,8 @@ struct CustomizeOptionsSheet: View {
                                 Image(systemName: "info.circle.fill")
                                     .font(.system(size: 13))
                                 Text(message)
-                                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                                    .font(.system(size: 13, weight: .medium))
+                                    .tracking(-0.1)
                             }
                             .foregroundStyle(StyleTheme.accentTerracotta)
                             .padding(.horizontal, 12)
@@ -40,6 +41,10 @@ struct CustomizeOptionsSheet: View {
                             .background(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .fill(StyleTheme.accentTerracotta.opacity(0.12))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .stroke(StyleTheme.accentTerracotta.opacity(0.28), lineWidth: 0.75)
                             )
                             .transition(.opacity.combined(with: .move(edge: .top)))
                         }
@@ -67,8 +72,9 @@ struct CustomizeOptionsSheet: View {
                             }
                         } header: {
                             HStack {
-                                Text("\(store.activeOptions.count) of \(store.currentOptions.count) on dial")
-                                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                Text("\(store.activeOptions.count) OF \(store.currentOptions.count) ON DIAL")
+                                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                                    .tracking(1.4)
                                     .foregroundStyle(StyleTheme.secondaryText)
 
                                 Spacer()
@@ -79,8 +85,9 @@ struct CustomizeOptionsSheet: View {
                                     }
                                 } label: {
                                     Label("Shuffle Mix", systemImage: "shuffle")
-                                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                                        .foregroundStyle(StyleTheme.accentTerracotta)
+                                        .font(.system(size: 12, weight: .medium))
+                                        .tracking(-0.1)
+                                        .foregroundStyle(StyleTheme.primaryText)
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(store.isSpinning)
@@ -101,7 +108,7 @@ struct CustomizeOptionsSheet: View {
                         store.resetPresets()
                     } label: {
                         Text("Reset")
-                            .font(.system(size: 15, weight: .medium, design: .rounded))
+                            .font(.system(size: 14.5, weight: .medium))
                             .foregroundStyle(StyleTheme.accentTerracotta)
                     }
                     .disabled(store.isSpinning)
@@ -111,12 +118,13 @@ struct CustomizeOptionsSheet: View {
                     Button("Done") {
                         dismiss()
                     }
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.system(size: 14.5, weight: .semibold))
                     .foregroundStyle(StyleTheme.primaryText)
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: store.guardrailMessage)
         }
+        .preferredColorScheme(.dark)
     }
 
     // MARK: - Subviews
@@ -131,8 +139,9 @@ struct CustomizeOptionsSheet: View {
                     }
                 } label: {
                     Text(category.rawValue)
-                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                        .foregroundStyle(isSelected ? StyleTheme.cardBackground : StyleTheme.secondaryText)
+                        .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
+                        .tracking(-0.15)
+                        .foregroundStyle(isSelected ? StyleTheme.specimenInk : StyleTheme.secondaryText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .frame(maxWidth: .infinity)
@@ -150,6 +159,10 @@ struct CustomizeOptionsSheet: View {
             Capsule()
                 .fill(StyleTheme.subtleSurface)
         )
+        .overlay(
+            Capsule()
+                .stroke(StyleTheme.border, lineWidth: 0.75)
+        )
     }
 
     private var addOptionBar: some View {
@@ -157,7 +170,8 @@ struct CustomizeOptionsSheet: View {
 
         return HStack(spacing: 10) {
             TextField("Add to \(store.selectedCategory.rawValue)...", text: $newOptionText)
-                .font(.system(size: 15, design: .rounded))
+                .font(.system(size: 15))
+                .tracking(-0.15)
                 .foregroundStyle(StyleTheme.primaryText)
                 .submitLabel(.done)
                 .focused($isInputFocused)
@@ -180,12 +194,12 @@ struct CustomizeOptionsSheet: View {
             } label: {
                 ZStack {
                     Circle()
-                        .fill(StyleTheme.addButtonGreen.opacity(isInputEmpty ? 0.45 : 1.0))
+                        .fill(StyleTheme.primaryText.opacity(isInputEmpty ? 0.35 : 1.0))
                         .frame(width: 36, height: 36)
 
                     Image(systemName: "plus")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(StyleTheme.cardBackground)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(StyleTheme.specimenInk)
                 }
             }
             .buttonStyle(.plain)
@@ -200,7 +214,7 @@ struct CustomizeOptionsSheet: View {
                 store.toggleOption(option)
             } label: {
                 Image(systemName: option.isEnabled ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 22))
+                    .font(.system(size: 21))
                     .foregroundStyle(
                         option.isEnabled ? StyleTheme.primaryText : StyleTheme.secondaryText.opacity(0.45)
                     )
@@ -210,9 +224,10 @@ struct CustomizeOptionsSheet: View {
             .accessibilityLabel(option.isEnabled ? "Disable \(option.title)" : "Enable \(option.title)")
 
             Text(option.title)
-                .font(.system(size: 15.5, weight: .medium, design: .rounded))
+                .font(.system(size: 15.5, weight: .medium))
+                .tracking(-0.2)
                 .foregroundStyle(option.isEnabled ? StyleTheme.primaryText : StyleTheme.secondaryText)
-                .strikethrough(!option.isEnabled, color: StyleTheme.secondaryText.opacity(0.6))
+                .strikethrough(!option.isEnabled, color: StyleTheme.secondaryText.opacity(0.55))
 
             Spacer()
 
@@ -225,10 +240,11 @@ struct CustomizeOptionsSheet: View {
 
                 Circle()
                     .fill(color)
-                    .frame(width: 9, height: 9)
+                    .frame(width: 8, height: 8)
             } else {
-                Text("Hidden")
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                Text("HIDDEN")
+                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                    .tracking(0.9)
                     .foregroundStyle(StyleTheme.secondaryText)
             }
         }

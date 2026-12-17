@@ -95,31 +95,38 @@ struct ContentView: View {
         .onChange(of: store.selectedCategory) { _, newValue in
             savedCategoryRawValue = newValue.rawValue
         }
+        .preferredColorScheme(.dark)
     }
 
     // MARK: - Subviews
 
     private var headerSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
-                Text(formattedTodayDate.uppercased())
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                    .tracking(1.5)
-                    .foregroundStyle(StyleTheme.secondaryText)
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(StyleTheme.primaryText)
+
+                    Text(formattedTodayDate.uppercased())
+                        .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                        .tracking(1.4)
+                        .foregroundStyle(StyleTheme.secondaryText)
+                }
 
                 Spacer()
 
                 Button {
                     store.showCustomizeSheet = true
                 } label: {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 5) {
                         Image(systemName: "slider.horizontal.3")
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .font(.system(size: 11, weight: .medium))
                         Text("\(store.activeOptions.count)")
-                            .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                            .font(.system(size: 11.5, weight: .medium, design: .monospaced))
                     }
                     .foregroundStyle(StyleTheme.primaryText)
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, 11)
                     .padding(.vertical, 6)
                     .background(Capsule().fill(StyleTheme.cardBackground))
                     .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
@@ -131,21 +138,21 @@ struct ContentView: View {
                     store.showLookbookSheet = true
                 } label: {
                     HStack(spacing: 5) {
-                        Image(systemName: "square.grid.2x2")
-                            .font(.system(size: 11.5, weight: .semibold))
-                        Text("Lookbook")
-                            .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                        Image(systemName: "circle.grid.2x2")
+                            .font(.system(size: 11, weight: .medium))
+                        Text("Clusters")
+                            .font(.system(size: 11.5, weight: .medium))
                         if !store.savedBoards.isEmpty {
                             Text("\(store.savedBoards.count)")
-                                .font(.system(size: 10, weight: .bold, design: .rounded))
-                                .foregroundStyle(StyleTheme.cardBackground)
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(StyleTheme.specimenInk)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)
-                                .background(Capsule().fill(StyleTheme.accentTerracotta))
+                                .background(Capsule().fill(StyleTheme.primaryText))
                         }
                     }
                     .foregroundStyle(StyleTheme.primaryText)
-                    .padding(.horizontal, 11)
+                    .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     .background(Capsule().fill(StyleTheme.cardBackground))
                     .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
@@ -155,7 +162,8 @@ struct ContentView: View {
             }
 
             Text("What to Wear Today?")
-                .font(.system(size: 31, weight: .semibold, design: .serif))
+                .font(.system(size: 30, weight: .medium))
+                .tracking(-0.9)
                 .foregroundStyle(StyleTheme.primaryText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.82)
@@ -176,7 +184,8 @@ struct ContentView: View {
                     } label: {
                         VStack(spacing: 9) {
                             Text(category.rawValue)
-                                .font(.system(size: 13.5, weight: isSelected ? .semibold : .medium, design: .rounded))
+                                .font(.system(size: 13.5, weight: isSelected ? .medium : .regular))
+                                .tracking(-0.2)
                                 .foregroundStyle(isSelected ? StyleTheme.primaryText : StyleTheme.secondaryText)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.85)
@@ -184,12 +193,12 @@ struct ContentView: View {
                             ZStack {
                                 Rectangle()
                                     .fill(Color.clear)
-                                    .frame(height: 1.75)
+                                    .frame(height: 1.5)
 
                                 if isSelected {
                                     Rectangle()
                                         .fill(StyleTheme.primaryText)
-                                        .frame(height: 1.75)
+                                        .frame(height: 1.5)
                                         .matchedGeometryEffect(id: "EditorialTabRule", in: categoryAnimation)
                                 }
                             }

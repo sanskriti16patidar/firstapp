@@ -45,14 +45,14 @@ struct LookbookArchiveSheet: View {
                     .padding(20)
                 }
             }
-            .navigationTitle("Lookbook")
+            .navigationTitle("Clusters & Rotation")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {
                         dismiss()
                     }
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.system(size: 14.5, weight: .semibold))
                     .foregroundStyle(StyleTheme.primaryText)
                 }
             }
@@ -66,6 +66,7 @@ struct LookbookArchiveSheet: View {
                 }
             }
         }
+        .preferredColorScheme(.dark)
     }
 
     // MARK: - 7-Day Outfit Calendar
@@ -73,9 +74,9 @@ struct LookbookArchiveSheet: View {
     private var weeklyCalendarSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("THIS WEEK'S ROTATION")
-                .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                .tracking(1.6)
-                .foregroundStyle(StyleTheme.accentTerracotta)
+                .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                .tracking(1.4)
+                .foregroundStyle(StyleTheme.secondaryText)
 
             HStack(spacing: 6) {
                 ForEach(recentWeekDates, id: \.self) { date in
@@ -92,12 +93,12 @@ struct LookbookArchiveSheet: View {
                     } label: {
                         VStack(spacing: 4) {
                             Text(weekday)
-                                .font(.system(size: 10, weight: .semibold, design: .rounded))
-                                .foregroundStyle(isToday ? StyleTheme.cardBackground.opacity(0.8) : StyleTheme.secondaryText)
+                                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                                .foregroundStyle(isToday ? StyleTheme.specimenInk.opacity(0.75) : StyleTheme.secondaryText)
 
                             Text(dayNumber)
-                                .font(.system(size: 12.5, weight: .bold, design: .rounded))
-                                .foregroundStyle(isToday ? StyleTheme.cardBackground : StyleTheme.primaryText)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(isToday ? StyleTheme.specimenInk : StyleTheme.primaryText)
 
                             Circle()
                                 .fill(logged.map { Color(hex: $0.primaryHex) } ?? Color.clear)
@@ -115,7 +116,7 @@ struct LookbookArchiveSheet: View {
                                     isSelected && !isToday
                                         ? StyleTheme.accentTerracotta
                                         : (isToday ? Color.clear : StyleTheme.border),
-                                    lineWidth: isSelected && !isToday ? 1.4 : 0.75
+                                    lineWidth: isSelected && !isToday ? 1.25 : 0.75
                                 )
                         )
                     }
@@ -129,13 +130,15 @@ struct LookbookArchiveSheet: View {
                         .fill(Color(hex: logged.primaryHex))
                         .frame(width: 8, height: 8)
                     Text("\(selectedDate.formatted(.dateTime.weekday(.wide))): \(logged.title)")
-                        .font(.system(size: 12.5, weight: .medium, design: .serif))
+                        .font(.system(size: 13, weight: .medium))
+                        .tracking(-0.2)
                         .foregroundStyle(StyleTheme.primaryText)
                 }
                 .padding(.top, 2)
             } else {
                 Text("Tap Wear Today on any spun look to log \(Calendar.current.isDateInToday(selectedDate) ? "today's outfit" : selectedDate.formatted(.dateTime.weekday(.wide))).")
-                    .font(.system(size: 12, design: .rounded))
+                    .font(.system(size: 12))
+                    .tracking(-0.1)
                     .foregroundStyle(StyleTheme.secondaryText)
             }
         }
@@ -146,15 +149,16 @@ struct LookbookArchiveSheet: View {
     private var closetCutoutsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("MY CLOSET CUTOUTS")
-                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                        .tracking(1.6)
-                        .foregroundStyle(StyleTheme.accentTerracotta)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("CLOSET ELEMENTS")
+                        .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                        .tracking(1.4)
+                        .foregroundStyle(StyleTheme.secondaryText)
 
                     Text("Lifted cleanly from your Photos")
-                        .font(.system(size: 12, design: .rounded))
-                        .foregroundStyle(StyleTheme.secondaryText)
+                        .font(.system(size: 12))
+                        .tracking(-0.1)
+                        .foregroundStyle(StyleTheme.secondaryText.opacity(0.85))
                 }
 
                 Spacer()
@@ -164,7 +168,8 @@ struct LookbookArchiveSheet: View {
                         store.isImportingPhoto ? "Cutting..." : "Add Photo",
                         systemImage: "photo.badge.plus"
                     )
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.system(size: 12, weight: .medium))
+                    .tracking(-0.1)
                     .foregroundStyle(StyleTheme.primaryText)
                     .padding(.horizontal, 11)
                     .padding(.vertical, 6)
@@ -181,7 +186,7 @@ struct LookbookArchiveSheet: View {
                             VStack(spacing: 6) {
                                 ZStack(alignment: .topTrailing) {
                                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(StyleTheme.cardBackground)
+                                        .fill(StyleTheme.specimenMat)
                                         .frame(width: 78, height: 84)
                                         .overlay(
                                             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -194,7 +199,7 @@ struct LookbookArchiveSheet: View {
                                             .scaledToFit()
                                             .frame(width: 64, height: 70)
                                             .frame(width: 78, height: 84)
-                                            .shadow(color: Color.black.opacity(0.14), radius: 4, x: 0, y: 2)
+                                            .shadow(color: Color.black.opacity(0.16), radius: 4, x: 0, y: 2)
                                     }
 
                                     Button {
@@ -202,9 +207,9 @@ struct LookbookArchiveSheet: View {
                                     } label: {
                                         Image(systemName: "xmark")
                                             .font(.system(size: 8.5, weight: .bold))
-                                            .foregroundStyle(StyleTheme.secondaryText)
+                                            .foregroundStyle(StyleTheme.primaryText)
                                             .frame(width: 18, height: 18)
-                                            .background(Circle().fill(StyleTheme.background))
+                                            .background(Circle().fill(StyleTheme.specimenInk.opacity(0.84)))
                                     }
                                     .buttonStyle(.plain)
                                     .padding(4)
@@ -214,11 +219,12 @@ struct LookbookArchiveSheet: View {
                                     Button("Pin") {
                                         store.pinClosetPieceToCurrentPick(piece)
                                     }
-                                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                    .font(.system(size: 10.5, weight: .medium))
                                     .foregroundStyle(StyleTheme.primaryText)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 3)
                                     .background(Capsule().fill(StyleTheme.subtleSurface))
+                                    .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
                                     .buttonStyle(.plain)
                                 }
                             }
@@ -235,13 +241,14 @@ struct LookbookArchiveSheet: View {
     private var savedLookbookSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("CURATED ARCHIVE")
-                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                    .tracking(1.6)
-                    .foregroundStyle(StyleTheme.accentTerracotta)
+                Text("SAVED CLUSTERS")
+                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                    .tracking(1.4)
+                    .foregroundStyle(StyleTheme.secondaryText)
 
-                Text("Your Saved Lookbook")
-                    .font(.system(size: 24, weight: .semibold, design: .serif))
+                Text("Your Curated Archive")
+                    .font(.system(size: 24, weight: .medium))
+                    .tracking(-0.7)
                     .foregroundStyle(StyleTheme.primaryText)
             }
 
@@ -259,16 +266,18 @@ struct LookbookArchiveSheet: View {
 
     private var emptyStateCard: some View {
         VStack(spacing: 10) {
-            Image(systemName: "square.grid.2x2")
-                .font(.system(size: 26))
+            Image(systemName: "circle.grid.2x2")
+                .font(.system(size: 24))
                 .foregroundStyle(StyleTheme.secondaryText)
 
-            Text("Your Lookbook is empty")
-                .font(.system(size: 18, weight: .semibold, design: .serif))
+            Text("No saved clusters yet")
+                .font(.system(size: 17, weight: .medium))
+                .tracking(-0.3)
                 .foregroundStyle(StyleTheme.primaryText)
 
             Text("Spin the dial and tap Save Look to collect your favorite flat-lay boards here.")
-                .font(.system(size: 13.5, design: .rounded))
+                .font(.system(size: 13))
+                .tracking(-0.1)
                 .foregroundStyle(StyleTheme.secondaryText)
                 .multilineTextAlignment(.center)
         }
@@ -289,9 +298,9 @@ struct LookbookArchiveSheet: View {
         let editorial = store.boardWithPinnedPieces(for: dummyOption, category: saved.category)
 
         return VStack(alignment: .leading, spacing: 10) {
-            // Mini flat-lay studio cutout thumbnail preview
+            // Mini flat-lay studio cutout thumbnail on warm alabaster specimen mat
             ZStack {
-                StyleTheme.background
+                StyleTheme.specimenMat
 
                 ForEach(editorial.pieces.prefix(4)) { piece in
                     FlatLayGarmentView(
@@ -315,10 +324,10 @@ struct LookbookArchiveSheet: View {
                             store.deleteSavedBoard(saved)
                         } label: {
                             Image(systemName: "xmark")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(StyleTheme.secondaryText)
+                                .font(.system(size: 9.5, weight: .bold))
+                                .foregroundStyle(StyleTheme.primaryText)
                                 .frame(width: 22, height: 22)
-                                .background(Circle().fill(StyleTheme.cardBackground.opacity(0.92)))
+                                .background(Circle().fill(StyleTheme.specimenInk.opacity(0.84)))
                         }
                         .buttonStyle(.plain)
                     }
@@ -335,12 +344,13 @@ struct LookbookArchiveSheet: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(saved.category.rawValue.uppercased())
-                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
                     .tracking(1.1)
-                    .foregroundStyle(StyleTheme.accentTerracotta)
+                    .foregroundStyle(StyleTheme.secondaryText)
 
                 Text(saved.title)
-                    .font(.system(size: 16, weight: .semibold, design: .serif))
+                    .font(.system(size: 15.5, weight: .medium))
+                    .tracking(-0.3)
                     .foregroundStyle(StyleTheme.primaryText)
                     .lineLimit(1)
 
@@ -348,13 +358,14 @@ struct LookbookArchiveSheet: View {
                     ForEach(saved.swatches, id: \.self) { hex in
                         Circle()
                             .fill(Color(hex: hex))
-                            .frame(width: 10, height: 10)
+                            .frame(width: 9, height: 9)
                             .overlay(Circle().stroke(StyleTheme.border, lineWidth: 0.75))
                     }
                     Spacer()
-                    Text(saved.createdAt.formatted(.dateTime.month(.abbreviated).day()))
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                    Text("\(editorial.pieces.count) pcs · \(saved.createdAt.formatted(.dateTime.month(.abbreviated).day()))")
+                        .font(.system(size: 9.5, weight: .medium, design: .monospaced))
                         .foregroundStyle(StyleTheme.secondaryText)
+                        .lineLimit(1)
                 }
                 .padding(.top, 2)
             }

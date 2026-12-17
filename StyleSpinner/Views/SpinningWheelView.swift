@@ -70,7 +70,7 @@ struct SpinningWheelView: View {
                 .frame(width: outerBezelSize, height: outerBezelSize)
                 .padding(.top, 14)
 
-            // Rotating Atelier Dial segments & typography
+            // Rotating Cosmic Dial segments & typography
             ZStack {
                 wheelSlicesLayer
                 wheelLabelsLayer
@@ -80,7 +80,7 @@ struct SpinningWheelView: View {
             .clipShape(Circle())
             .overlay(
                 Circle()
-                    .stroke(StyleTheme.primaryText.opacity(0.16), lineWidth: 0.75)
+                    .stroke(StyleTheme.border, lineWidth: 0.75)
             )
             .rotationEffect(.degrees(rotation))
             .contentShape(Circle())
@@ -90,39 +90,39 @@ struct SpinningWheelView: View {
             }
             .offset(y: 14 + (outerBezelSize - dialSize) / 2)
 
-            // Stationary center porcelain spin hub
+            // Stationary Alabaster center spin hub
             Button(action: onSpin) {
                 ZStack {
                     Circle()
-                        .fill(StyleTheme.cardBackground)
+                        .fill(StyleTheme.primaryText)
 
                     Circle()
-                        .stroke(StyleTheme.primaryText.opacity(0.12), lineWidth: 0.75)
+                        .stroke(StyleTheme.specimenInk.opacity(0.12), lineWidth: 0.75)
                         .padding(5)
 
                     VStack(spacing: 3) {
                         Circle()
-                            .fill(isSpinning ? StyleTheme.accentTerracotta : StyleTheme.primaryText)
+                            .fill(isSpinning ? StyleTheme.accentTerracotta : StyleTheme.specimenInk)
                             .frame(width: 5, height: 5)
                             .scaleEffect(isSpinning ? 1.25 : 1.0)
 
-                        Text(isSpinning ? "SPINNING" : "SPIN")
-                            .font(.system(size: 11, weight: .bold, design: .rounded))
-                            .tracking(2.0)
-                            .foregroundStyle(StyleTheme.primaryText)
+                        Text(isSpinning ? "ORBITING" : "SPIN")
+                            .font(.system(size: 10.5, weight: .bold))
+                            .tracking(1.8)
+                            .foregroundStyle(StyleTheme.specimenInk)
 
                         Text("TAP OR FLICK")
-                            .font(.system(size: 7.5, weight: .semibold, design: .rounded))
-                            .tracking(0.8)
-                            .foregroundStyle(StyleTheme.secondaryText)
+                            .font(.system(size: 7, weight: .medium, design: .monospaced))
+                            .tracking(0.6)
+                            .foregroundStyle(StyleTheme.specimenInk.opacity(0.55))
                     }
                 }
                 .frame(width: centerButtonSize, height: centerButtonSize)
                 .overlay(
                     Circle()
-                        .stroke(StyleTheme.primaryText.opacity(0.14), lineWidth: 0.75)
+                        .stroke(Color.black.opacity(0.25), lineWidth: 0.75)
                 )
-                .shadow(color: Color.black.opacity(0.12), radius: 10, x: 0, y: 4)
+                .shadow(color: Color.black.opacity(0.45), radius: 14, x: 0, y: 6)
                 .scaleEffect(isSpinning ? 0.96 : 1.0)
                 .animation(.easeInOut(duration: 0.2), value: isSpinning)
             }
@@ -179,10 +179,10 @@ struct SpinningWheelView: View {
         ZStack {
             Circle()
                 .fill(StyleTheme.cardBackground)
-                .shadow(color: Color.black.opacity(0.07), radius: 18, x: 0, y: 10)
+                .shadow(color: Color.black.opacity(0.65), radius: 22, x: 0, y: 12)
 
             Circle()
-                .stroke(StyleTheme.primaryText.opacity(0.14), lineWidth: 0.75)
+                .stroke(StyleTheme.border, lineWidth: 0.75)
 
             // 72 precision bezel degree tick marks
             Canvas { context, size in
@@ -210,7 +210,7 @@ struct SpinningWheelView: View {
 
                     context.stroke(
                         path,
-                        with: .color(StyleTheme.primaryText.opacity(isMajor ? 0.38 : 0.16)),
+                        with: .color(StyleTheme.primaryText.opacity(isMajor ? 0.38 : 0.14)),
                         lineWidth: isMajor ? 1.0 : 0.65
                     )
                 }
@@ -239,9 +239,9 @@ struct SpinningWheelView: View {
                         WheelSliceShape(startAngle: start, endAngle: end)
                             .stroke(
                                 isWinner
-                                    ? StyleTheme.accentTerracotta.opacity(0.45)
-                                    : StyleTheme.primaryText.opacity(0.14),
-                                lineWidth: isWinner ? 1.2 : 0.75
+                                    ? StyleTheme.primaryText
+                                    : Color.white.opacity(0.08),
+                                lineWidth: isWinner ? 1.2 : 0.65
                             )
                     )
             }
@@ -255,7 +255,7 @@ struct SpinningWheelView: View {
         let radius = dialSize / 2
         let labelOffset = radius * (count >= 9 ? 0.65 : 0.63)
         let labelWidth = radius * (count >= 9 ? 0.54 : 0.50)
-        let fontSize: CGFloat = count > 9 ? 9.8 : (count > 7 ? 10.6 : 12.0)
+        let fontSize: CGFloat = count > 9 ? 9.6 : (count > 7 ? 10.4 : 11.8)
 
         return ZStack {
             ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
@@ -271,7 +271,8 @@ struct SpinningWheelView: View {
                 )
 
                 Text(option.title)
-                    .font(.system(size: fontSize, weight: isWinner ? .semibold : .medium, design: .serif))
+                    .font(.system(size: fontSize, weight: isWinner ? .semibold : .regular))
+                    .tracking(-0.2)
                     .foregroundStyle(appearance.text)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
@@ -286,7 +287,7 @@ struct SpinningWheelView: View {
 
     private var innerConcentricRing: some View {
         Circle()
-            .stroke(StyleTheme.primaryText.opacity(0.09), lineWidth: 0.75)
+            .stroke(Color.white.opacity(0.09), lineWidth: 0.75)
             .frame(width: centerButtonSize + 14, height: centerButtonSize + 14)
     }
 
@@ -297,17 +298,17 @@ struct SpinningWheelView: View {
                 .frame(width: 9, height: 9)
                 .overlay(
                     Circle()
-                        .stroke(StyleTheme.cardBackground, lineWidth: 1.5)
+                        .stroke(StyleTheme.background, lineWidth: 1.5)
                 )
             WheelPointerShape()
-                .fill(StyleTheme.accentTerracotta)
-                .frame(width: 14, height: 20)
+                .fill(StyleTheme.primaryText)
+                .frame(width: 13, height: 19)
                 .overlay(
                     WheelPointerShape()
-                        .stroke(StyleTheme.cardBackground, lineWidth: 1.0)
+                        .stroke(StyleTheme.background, lineWidth: 1.0)
                 )
         }
-        .shadow(color: Color.black.opacity(0.16), radius: 4, x: 0, y: 2)
+        .shadow(color: Color.black.opacity(0.55), radius: 6, x: 0, y: 2)
         .accessibilityHidden(true)
     }
 }
