@@ -3,7 +3,7 @@
 //  StyleSpinner
 //
 //  Indyx-inspired interactive flat-lay collage board where studio garment cutouts
-//  and Vision background-lifted user wardrobe photos can be dragged, layered, and reset.
+//  and Vision background-lifted user wardrobe photos can be dragged, restyled, and reset.
 //
 
 import PhotosUI
@@ -15,6 +15,7 @@ struct FlatLayCollageCanvas: View {
     let boardID: UUID
     var isImportingPhoto: Bool = false
     var customImageProvider: ((String) -> UIImage?)? = nil
+    var onRestyle: (() -> Void)? = nil
     var onImportPhotoData: ((Data) -> Void)? = nil
     var onRemoveCustomPiece: ((UUID) -> Void)? = nil
 
@@ -93,6 +94,29 @@ struct FlatLayCollageCanvas: View {
                             Spacer()
 
                             HStack(spacing: 6) {
+                                if let onRestyle {
+                                    Button {
+                                        withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+                                            dragOffsets = [:]
+                                            onRestyle()
+                                        }
+                                    } label: {
+                                        HStack(spacing: 4) {
+                                            Image(systemName: "wand.and.stars")
+                                                .font(.system(size: 10.5, weight: .semibold))
+                                            Text("Restyle")
+                                                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                        }
+                                        .foregroundStyle(StyleTheme.primaryText)
+                                        .padding(.horizontal, 9)
+                                        .frame(height: 26)
+                                        .background(Capsule().fill(StyleTheme.cardBackground.opacity(0.94)))
+                                        .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("Restyle outfit pairing")
+                                }
+
                                 if onImportPhotoData != nil {
                                     PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
                                         HStack(spacing: 4) {
@@ -164,7 +188,7 @@ struct FlatLayCollageCanvas: View {
             }
             .frame(height: 300)
 
-            Text("Drag garments to style your board · Tap My Piece to lift items from Photos")
+            Text("Drag garments to style · Tap Restyle for another pairing or My Piece to import Photos")
                 .font(.system(size: 11, weight: .medium, design: .rounded))
                 .foregroundStyle(StyleTheme.secondaryText)
                 .multilineTextAlignment(.center)

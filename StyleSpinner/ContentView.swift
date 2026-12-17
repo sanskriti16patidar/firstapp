@@ -56,6 +56,9 @@ struct ContentView: View {
                         customImageProvider: { fileName in
                             store.closetImage(for: fileName)
                         },
+                        onRestyle: {
+                            store.restyleCurrentBoard()
+                        },
                         onImportPhotoData: { data in
                             Task {
                                 await store.importClosetPhoto(data: data)

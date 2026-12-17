@@ -3,7 +3,7 @@
 //  StyleSpinner
 //
 //  Manages categories, Atelier Dial spin physics/math, haptics, modal option editing,
-//  Indyx-inspired Lookbook boards, real wardrobe cutout imports, and Outfit Calendar logging.
+//  Indyx-inspired Lookbook boards, dynamic restyling variations, and wardrobe photo imports.
 //
 
 import Foundation
@@ -20,6 +20,7 @@ final class StyleStore {
     var wheelRotation: Double = 0
     var isSpinning: Bool = false
     var currentPickByCategory: [StyleCategory: StyleOption] = [:]
+    var boardVariationByCategory: [StyleCategory: Int] = [:]
     var guardrailMessage: String?
 
     // Modal Sheets & Indyx-Inspired Lookbook / Closet State
@@ -38,7 +39,8 @@ final class StyleStore {
 
     private let userDefaults: UserDefaults
     private let closetDirectoryURL: URL
-    private let storageKey = "StyleSpinner.optionsByCategory.v1"
+    private let storageKey = "StyleSpinner.optionsByCategory.v2"
+    private let legacyStorageKey = "StyleSpinner.optionsByCategory.v1"
     private let savedBoardsKey = "StyleSpinner.savedBoards.v1"
     private let loggedDaysKey = "StyleSpinner.loggedDays.v1"
     private let closetPiecesKey = "StyleSpinner.closetPieces.v1"
@@ -54,7 +56,11 @@ final class StyleStore {
     init(userDefaults: UserDefaults = .standard, closetDirectoryURL: URL? = nil) {
         self.userDefaults = userDefaults
         self.closetDirectoryURL = closetDirectoryURL ?? Self.defaultClosetDirectoryURL()
-        self.optionsByCategory = Self.loadOptions(from: userDefaults, key: "StyleSpinner.optionsByCategory.v1")
+        self.optionsByCategory = Self.loadOptions(
+            from: userDefaults,
+            key: "StyleSpinner.optionsByCategory.v2",
+            legacyKey: "StyleSpinner.optionsByCategory.v1"
+        )
         self.savedBoards = Self.loadJSON(from: userDefaults, key: "StyleSpinner.savedBoards.v1", defaultValue: [])
         self.loggedDays = Self.loadJSON(from: userDefaults, key: "StyleSpinner.loggedDays.v1", defaultValue: [:])
         self.closetPieces = Self.loadJSON(from: userDefaults, key: "StyleSpinner.closetPieces.v1", defaultValue: [])
@@ -78,6 +84,11 @@ final class StyleStore {
         currentPickByCategory[selectedCategory]
     }
 
+    /// Current styling variation index for the active category.
+    var currentBoardVariation: Int {
+        boardVariationByCategory[selectedCategory] ?? 0
+    }
+
     /// Index in `activeOptions` currently aligned under the 12 o'clock needle once a spin lands.
     var highlightedSliceIndex: Int? {
         guard !isSpinning, let pick = currentPick else { return nil }
@@ -87,7 +98,11 @@ final class StyleStore {
     /// The editorial flat-lay board for the active pick, enriched with any pinned user closet pieces.
     var currentEditorialBoard: EditorialLookBoard? {
         guard let pick = currentPick else { return nil }
-        return boardWithPinnedPieces(for: pick, category: selectedCategory)
+        return boardWithPinnedPieces(
+            for: pick,
+            category: selectedCategory,
+            variation: currentBoardVariation
+        )
     }
 
     var isCurrentPickSaved: Bool {
@@ -105,8 +120,12 @@ final class StyleStore {
         return pinnedPiecesByLookKey[key] ?? []
     }
 
-    func boardWithPinnedPieces(for option: StyleOption, category: StyleCategory) -> EditorialLookBoard {
-        let base = EditorialLookBoard.board(for: option, category: category)
+    func boardWithPinnedPieces(
+        for option: StyleOption,
+        category: StyleCategory,
+        variation: Int = 0
+    ) -> EditorialLookBoard {
+        let base = EditorialLookBoard.board(for: option, category: category, variation: variation)
         let pinned = pinnedPieces(for: option, category: category)
         guard !pinned.isEmpty else { return base }
 
@@ -120,7 +139,7 @@ final class StyleStore {
         )
     }
 
-    // MARK: - Category Switching
+    // MARK: - Category Switching & Restyling
 
     func selectCategory(_ category: StyleCategory) {
         guard category != selectedCategory else { return }
@@ -128,6 +147,31 @@ final class StyleStore {
         selectedCategory = category
         guardrailMessage = nil
         triggerImpact(style: .light)
+    }
+
+    /// Cycles the active flat-lay board through alternate wardrobe pairings and layouts.
+    func restyleCurrentBoard() {
+        guard currentPick != nil, !isSpinning else { return }
+        boardVariationByCategory[selectedCategory] = currentBoardVariation + 1
+        triggerImpact(style: .light)
+    }
+
+    /// Shuffles which subset of options are active on the dial (up to 10 slices) for fresh variety.
+    func shuffleActiveMix() {
+        guard !isSpinning else { return }
+        var options = currentOptions
+        let targetActiveCount = min(max(options.count - 2, Self.minimumActiveOptions), 10)
+        guard options.count > Self.minimumActiveOptions else { return }
+
+        let shuffledIndices = Array(options.indices).shuffled()
+        let selectedSet = Set(shuffledIndices.prefix(targetActiveCount))
+
+        for idx in options.indices {
+            options[idx].isEnabled = selectedSet.contains(idx)
+        }
+        optionsByCategory[selectedCategory] = options
+        persistOptions()
+        triggerImpact(style: .medium)
     }
 
     // MARK: - Wheel Spin & Math
@@ -200,6 +244,7 @@ final class StyleStore {
             )
             if slices.indices.contains(winningIndex) {
                 self.currentPickByCategory[self.selectedCategory] = slices[winningIndex]
+                self.boardVariationByCategory[self.selectedCategory] = (self.boardVariationByCategory[self.selectedCategory] ?? 0) + 1
             }
             self.isSpinning = false
             self.triggerImpact(style: .rigid, intensity: 0.9)
@@ -366,7 +411,11 @@ final class StyleStore {
             return
         }
 
-        let editorial = EditorialLookBoard.board(for: pick, category: selectedCategory)
+        let editorial = EditorialLookBoard.board(
+            for: pick,
+            category: selectedCategory,
+            variation: currentBoardVariation
+        )
         let newBoard = SavedLookBoard(
             title: pick.title,
             category: selectedCategory,
@@ -387,7 +436,11 @@ final class StyleStore {
 
     func logCurrentPickForToday() {
         guard let pick = currentPick else { return }
-        let editorial = EditorialLookBoard.board(for: pick, category: selectedCategory)
+        let editorial = EditorialLookBoard.board(
+            for: pick,
+            category: selectedCategory,
+            variation: currentBoardVariation
+        )
         let key = Self.dayKey(for: .now)
         let entry = LoggedDayLook(
             dayKey: key,
@@ -447,7 +500,7 @@ final class StyleStore {
         guard let index = options.firstIndex(where: { $0.id == option.id }) else { return }
 
         if options[index].isEnabled && activeOptions.count <= Self.minimumActiveOptions {
-            showGuardrail("Keep at least 2 active options so the wheel can spin.")
+            showGuardrail("Keep at least 2 active options so the dial can spin.")
             triggerNotification(type: .warning)
             return
         }
@@ -470,7 +523,7 @@ final class StyleStore {
         }
 
         if remainingActiveCount < Self.minimumActiveOptions {
-            showGuardrail("Keep at least 2 active options for the wheel.")
+            showGuardrail("Keep at least 2 active options for the dial.")
             triggerNotification(type: .warning)
             return
         }
@@ -499,6 +552,7 @@ final class StyleStore {
         cancelPendingSpin()
         optionsByCategory = StylePresets.allDefaults
         currentPickByCategory = [:]
+        boardVariationByCategory = [:]
         guardrailMessage = nil
         persistOptions()
         triggerNotification(type: .success)
@@ -558,22 +612,37 @@ final class StyleStore {
 
     private static func loadOptions(
         from userDefaults: UserDefaults,
-        key: String
+        key: String,
+        legacyKey: String
     ) -> [StyleCategory: [StyleOption]] {
-        guard let data = userDefaults.data(forKey: key),
-              let decoded = try? JSONDecoder().decode([String: [StyleOption]].self, from: data)
-        else {
-            return StylePresets.allDefaults
+        if let data = userDefaults.data(forKey: key),
+           let decoded = try? JSONDecoder().decode([String: [StyleOption]].self, from: data) {
+            var result = StylePresets.allDefaults
+            for category in StyleCategory.allCases {
+                if let saved = decoded[category.rawValue],
+                   saved.filter(\.isEnabled).count >= minimumActiveOptions {
+                    result[category] = saved
+                }
+            }
+            return result
         }
 
-        var result = StylePresets.allDefaults
-        for category in StyleCategory.allCases {
-            if let saved = decoded[category.rawValue],
-               saved.filter(\.isEnabled).count >= minimumActiveOptions {
-                result[category] = saved
+        // Preserve any custom options added in v1 when upgrading to the expanded v2 catalog.
+        var upgraded = StylePresets.allDefaults
+        if let legacyData = userDefaults.data(forKey: legacyKey),
+           let legacyDecoded = try? JSONDecoder().decode([String: [StyleOption]].self, from: legacyData) {
+            for category in StyleCategory.allCases {
+                guard let legacyOptions = legacyDecoded[category.rawValue] else { continue }
+                var merged = upgraded[category] ?? []
+                for item in legacyOptions {
+                    if !merged.contains(where: { $0.title.caseInsensitiveCompare(item.title) == .orderedSame }) {
+                        merged.append(item)
+                    }
+                }
+                upgraded[category] = merged
             }
         }
-        return result
+        return upgraded
     }
 
     private func triggerImpact(style: UIImpactFeedbackGenerator.FeedbackStyle, intensity: CGFloat = 1.0) {

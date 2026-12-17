@@ -61,7 +61,7 @@ struct SpinningWheelView: View {
 
     private let outerBezelSize: CGFloat = 304
     private let dialSize: CGFloat = 274
-    private let centerButtonSize: CGFloat = 80
+    private let centerButtonSize: CGFloat = 78
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -100,7 +100,7 @@ struct SpinningWheelView: View {
                         .stroke(StyleTheme.primaryText.opacity(0.12), lineWidth: 0.75)
                         .padding(5)
 
-                    VStack(spacing: 4) {
+                    VStack(spacing: 3) {
                         Circle()
                             .fill(isSpinning ? StyleTheme.accentTerracotta : StyleTheme.primaryText)
                             .frame(width: 5, height: 5)
@@ -253,9 +253,9 @@ struct SpinningWheelView: View {
         let count = max(options.count, 1)
         let sliceDegrees = 360.0 / Double(count)
         let radius = dialSize / 2
-        let labelOffset = radius * 0.63
-        let labelWidth = radius * 0.50
-        let fontSize: CGFloat = count > 7 ? 10.5 : 12.0
+        let labelOffset = radius * (count >= 9 ? 0.65 : 0.63)
+        let labelWidth = radius * (count >= 9 ? 0.54 : 0.50)
+        let fontSize: CGFloat = count > 9 ? 9.8 : (count > 7 ? 10.6 : 12.0)
 
         return ZStack {
             ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
@@ -275,7 +275,7 @@ struct SpinningWheelView: View {
                     .foregroundStyle(appearance.text)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.70)
+                    .minimumScaleFactor(0.68)
                     .frame(width: labelWidth)
                     .rotationEffect(.degrees(shouldFlipForReadability ? 180 : 0))
                     .offset(x: labelOffset)
@@ -314,7 +314,7 @@ struct SpinningWheelView: View {
 
 #Preview {
     SpinningWheelView(
-        options: StylePresets.defaults(for: .dailyOutfit),
+        options: StylePresets.defaults(for: .dailyOutfit).filter(\.isEnabled),
         rotation: 0,
         isSpinning: false,
         highlightedIndex: 0,

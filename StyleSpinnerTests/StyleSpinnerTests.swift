@@ -2,8 +2,8 @@
 //  StyleSpinnerTests.swift
 //  StyleSpinnerTests
 //
-//  Unit tests verifying wheel slice math, option guardrails, studio flat-lay assets,
-//  Vision wardrobe photo pinning, and UserDefaults persistence.
+//  Unit tests verifying wheel slice math, option guardrails, 20 studio flat-lay assets,
+//  modular restyling variations, Vision wardrobe photo pinning, and UserDefaults persistence.
 //
 
 import Foundation
@@ -164,9 +164,36 @@ struct StyleSpinnerTests {
         }
     }
 
-    @Test func studioAssetsExistForEveryGarmentSilhouette() {
+    @Test func studioAssetsExistForAllTwentyGarmentSilhouettes() {
+        #expect(GarmentSilhouette.allCases.count == 20)
         for silhouette in GarmentSilhouette.allCases {
             #expect(UIImage(named: silhouette.assetName) != nil)
         }
+    }
+
+    @Test func expandedPresetsAndRestyleProduceDistinctCombinations() {
+        let (store, suiteName, closetDir) = makeIsolatedStore()
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: closetDir)
+        }
+
+        for category in StyleCategory.allCases {
+            #expect(StylePresets.defaults(for: category).count >= 12)
+        }
+
+        let motoOption = StyleOption(title: "City Moto")
+        store.currentPickByCategory[.dailyOutfit] = motoOption
+        let firstBoard = store.currentEditorialBoard
+        store.restyleCurrentBoard()
+        let secondBoard = store.currentEditorialBoard
+
+        #expect(firstBoard != nil)
+        #expect(secondBoard != nil)
+        #expect(firstBoard != secondBoard)
+        #expect(firstBoard?.pieces.contains(where: { $0.silhouette == .leatherJacket }) == true)
+
+        store.shuffleActiveMix()
+        #expect(store.activeOptions.count >= StyleStore.minimumActiveOptions)
     }
 }

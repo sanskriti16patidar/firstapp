@@ -2,7 +2,7 @@
 //  CustomizeOptionsSheet.swift
 //  StyleSpinner
 //
-//  Apple Reminders-inspired modal sheet to add, toggle, swipe-to-delete,
+//  Apple Reminders-inspired modal sheet to add, toggle, shuffle, swipe-to-delete,
 //  and reset options for the active dial category without cluttering the home screen.
 //
 
@@ -67,13 +67,23 @@ struct CustomizeOptionsSheet: View {
                             }
                         } header: {
                             HStack {
-                                Text("\(store.activeOptions.count) active on dial")
+                                Text("\(store.activeOptions.count) of \(store.currentOptions.count) on dial")
                                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                                     .foregroundStyle(StyleTheme.secondaryText)
+
                                 Spacer()
-                                Text("Swipe left to delete")
-                                    .font(.system(size: 11.5, design: .rounded))
-                                    .foregroundStyle(StyleTheme.secondaryText)
+
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.2)) {
+                                        store.shuffleActiveMix()
+                                    }
+                                } label: {
+                                    Label("Shuffle Mix", systemImage: "shuffle")
+                                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                                        .foregroundStyle(StyleTheme.accentTerracotta)
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(store.isSpinning)
                             }
                             .textCase(nil)
                         }

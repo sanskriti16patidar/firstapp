@@ -3,7 +3,7 @@
 //  StyleSpinner
 //
 //  Editorial magazine-style Today's Pick spread showcasing the spun style alongside
-//  real flat-lay studio photography cutouts, Vision wardrobe imports, and Wear Today / Save actions.
+//  real flat-lay studio photography cutouts, Restyle variations, Vision imports, and Save/Wear actions.
 //
 
 import SwiftUI
@@ -18,6 +18,7 @@ struct TodaysPickCardView: View {
     let isLoggedToday: Bool
     var isImportingPhoto: Bool = false
     var customImageProvider: ((String) -> UIImage?)? = nil
+    var onRestyle: (() -> Void)? = nil
     var onImportPhotoData: ((Data) -> Void)? = nil
     var onRemoveCustomPiece: ((UUID) -> Void)? = nil
     let onToggleSave: () -> Void
@@ -107,6 +108,7 @@ struct TodaysPickCardView: View {
                     boardID: pick.id,
                     isImportingPhoto: isImportingPhoto,
                     customImageProvider: customImageProvider,
+                    onRestyle: onRestyle,
                     onImportPhotoData: onImportPhotoData,
                     onRemoveCustomPiece: onRemoveCustomPiece
                 )
@@ -166,7 +168,7 @@ struct TodaysPickCardView: View {
 }
 
 #Preview {
-    let sample = StylePresets.defaults(for: .dailyOutfit)[0]
+    let sample = StylePresets.defaults(for: .dailyOutfit)[1]
     ScrollView {
         TodaysPickCardView(
             category: .dailyOutfit,
@@ -175,6 +177,7 @@ struct TodaysPickCardView: View {
             isSpinning: false,
             isSaved: false,
             isLoggedToday: false,
+            onRestyle: {},
             onImportPhotoData: { _ in },
             onToggleSave: {},
             onWearToday: {}
