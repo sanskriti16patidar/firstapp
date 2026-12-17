@@ -60,51 +60,31 @@ struct SpinningWheelView: View {
     @State private var previousDragAngle: Double?
     @State private var lastAngularDelta: Double = 0
 
-    private let outerBezelSize: CGFloat = 316
-    private let dialSize: CGFloat = 286
-    private let centerButtonSize: CGFloat = 72
+    private let outerBezelSize: CGFloat = 312
+    private let dialSize: CGFloat = 282
+    private let centerButtonSize: CGFloat = 76
 
-    private struct SliceVisual {
-        let primaryHex: String
-        let accentHex: String
-        let heroAssetName: String
-    }
+    /// Vibrant 10-tone editorial color-wheel spectrum for high-contrast, colorful slices.
+    private static let vibrantSlicePalette: [String] = [
+        "#DF5342", // Coral Vermilion
+        "#D47432", // Warm Amber
+        "#6B8E3A", // Olive Moss
+        "#369468", // Emerald Sage
+        "#2B858C", // Deep Teal
+        "#3B68D6", // Cobalt Blue
+        "#6E53CC", // Royal Indigo
+        "#9E4684", // Orchid Plum
+        "#C93E5C", // Crimson Rose
+        "#B84A39"  // Terracotta Rust
+    ]
 
-    private var sliceVisuals: [SliceVisual] {
-        options.map { option in
-            let board = EditorialLookBoard.board(for: option, category: category)
-            return SliceVisual(
-                primaryHex: board.swatches.first ?? "#C48A69",
-                accentHex: board.swatches.dropFirst().first ?? "#1F2436",
-                heroAssetName: heroSilhouette(for: option, board: board).assetName
-            )
+    private func sliceColor(at index: Int, totalCount: Int) -> Color {
+        let palette = Self.vibrantSlicePalette
+        var colorIndex = index % palette.count
+        if totalCount > 1 && index == totalCount - 1 && colorIndex == 0 {
+            colorIndex = 1
         }
-    }
-
-    private func heroSilhouette(for option: StyleOption, board: EditorialLookBoard) -> GarmentSilhouette {
-        let lower = option.title.lowercased()
-        let available = Set(board.pieces.map(\.silhouette))
-
-        if lower.contains("trench"), available.contains(.trenchCoat) { return .trenchCoat }
-        if lower.contains("moto") || lower.contains("leather"), available.contains(.leatherJacket) { return .leatherJacket }
-        if lower.contains("slip") || lower.contains("evening"), available.contains(.slipDress) { return .slipDress }
-        if lower.contains("knit"), available.contains(.knitSweater) { return .knitSweater }
-        if lower.contains("prep") || lower.contains("cardigan"), available.contains(.cardigan) { return .cardigan }
-        if lower.contains("street") || lower.contains("cargo"), available.contains(.cargoTrousers) { return .cargoTrousers }
-        if lower.contains("denim"), available.contains(.denim) { return .denim }
-        if lower.contains("minimal") || lower.contains("black"), available.contains(.ankleBoots) { return .ankleBoots }
-        if lower.contains("coastal") || lower.contains("linen"), available.contains(.buttonShirt) { return .buttonShirt }
-        if lower.contains("scarf"), available.contains(.silkScarf) { return .silkScarf }
-
-        let priority: [GarmentSilhouette] = [
-            .trenchCoat, .leatherJacket, .slipDress, .blazer, .knitSweater,
-            .cardigan, .skirt, .cargoTrousers, .buttonShirt, .denim, .trousers,
-            .ankleBoots, .loafers, .sneakers, .balletFlats, .toteBag, .crossbodyBag
-        ]
-        for candidate in priority where available.contains(candidate) {
-            return candidate
-        }
-        return board.pieces.first?.silhouette ?? .blazer
+        return Color(hex: palette[colorIndex])
     }
 
     private var currentAlignedIndex: Int {
@@ -115,28 +95,26 @@ struct SpinningWheelView: View {
     }
 
     var body: some View {
-        let visuals = sliceVisuals
-        let alignedColor = visuals.indices.contains(currentAlignedIndex)
-            ? Color(hex: visuals[currentAlignedIndex].primaryHex)
-            : StyleTheme.accentTerracotta
+        let count = max(options.count, 1)
+        let alignedColor = sliceColor(at: currentAlignedIndex, totalCount: count)
 
         ZStack(alignment: .top) {
-            // Atmospheric color aura behind the dial reflecting the aligned look's palette
+            // Atmospheric color aura behind the dial reflecting the aligned slice's color
             Circle()
                 .fill(
                     RadialGradient(
                         colors: [
-                            alignedColor.opacity(isSpinning ? 0.44 : 0.28),
-                            alignedColor.opacity(0.08),
+                            alignedColor.opacity(isSpinning ? 0.52 : 0.36),
+                            alignedColor.opacity(0.12),
                             Color.clear
                         ],
                         center: .center,
                         startRadius: 28,
-                        endRadius: outerBezelSize * 0.62
+                        endRadius: outerBezelSize * 0.64
                     )
                 )
-                .frame(width: outerBezelSize * 1.22, height: outerBezelSize * 1.22)
-                .offset(y: 14 - outerBezelSize * 0.11)
+                .frame(width: outerBezelSize * 1.24, height: outerBezelSize * 1.24)
+                .offset(y: 14 - outerBezelSize * 0.12)
                 .allowsHitTesting(false)
                 .animation(.easeInOut(duration: 0.3), value: currentAlignedIndex)
 
@@ -145,10 +123,9 @@ struct SpinningWheelView: View {
                 .frame(width: outerBezelSize, height: outerBezelSize)
                 .padding(.top, 14)
 
-            // Rotating Cosmic Dial segments, miniature garment cutouts & typography
+            // Rotating Colorful Dial segments & typography
             ZStack {
-                wheelSlicesLayer(visuals: visuals)
-                wheelGarmentMedallionsLayer(visuals: visuals)
+                wheelSlicesLayer
                 wheelLabelsLayer
                 innerConcentricRing
             }
@@ -156,7 +133,7 @@ struct SpinningWheelView: View {
             .clipShape(Circle())
             .overlay(
                 Circle()
-                    .stroke(StyleTheme.border, lineWidth: 0.75)
+                    .stroke(Color.white.opacity(0.16), lineWidth: 1.0)
             )
             .rotationEffect(.degrees(rotation))
             .contentShape(Circle())
@@ -173,18 +150,18 @@ struct SpinningWheelView: View {
                         .fill(StyleTheme.primaryText)
 
                     Circle()
-                        .stroke(alignedColor.opacity(0.55), lineWidth: 1.5)
+                        .stroke(alignedColor.opacity(0.65), lineWidth: 1.75)
                         .padding(3.5)
 
                     VStack(spacing: 2.5) {
                         Circle()
                             .fill(isSpinning ? StyleTheme.accentTerracotta : alignedColor)
-                            .frame(width: 6, height: 6)
-                            .overlay(Circle().stroke(StyleTheme.specimenInk.opacity(0.2), lineWidth: 0.5))
+                            .frame(width: 6.5, height: 6.5)
+                            .overlay(Circle().stroke(StyleTheme.specimenInk.opacity(0.18), lineWidth: 0.5))
                             .scaleEffect(isSpinning ? 1.25 : 1.0)
 
                         Text(isSpinning ? "ORBITING" : "SPIN")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.system(size: 10.5, weight: .bold))
                             .tracking(1.7)
                             .foregroundStyle(StyleTheme.specimenInk)
 
@@ -302,7 +279,7 @@ struct SpinningWheelView: View {
         }
     }
 
-    private func wheelSlicesLayer(visuals: [SliceVisual]) -> some View {
+    private var wheelSlicesLayer: some View {
         let count = max(options.count, 1)
         let sliceDegrees = 360.0 / Double(count)
 
@@ -311,31 +288,25 @@ struct SpinningWheelView: View {
                 let start = Angle.degrees(-90 + Double(index) * sliceDegrees)
                 let end = Angle.degrees(-90 + Double(index + 1) * sliceDegrees)
                 let isWinner = highlightedIndex == index
-                let swatchHex = visuals.indices.contains(index) ? visuals[index].primaryHex : "#C48A69"
-                let swatchColor = Color(hex: swatchHex)
+                let baseColor = sliceColor(at: index, totalCount: count)
 
                 Group {
                     if isWinner {
                         WheelSliceShape(startAngle: start, endAngle: end)
                             .fill(StyleTheme.primaryText)
                     } else {
-                        ZStack {
-                            WheelSliceShape(startAngle: start, endAngle: end)
-                                .fill(Color(hex: "#131317"))
-
-                            WheelSliceShape(startAngle: start, endAngle: end)
-                                .fill(
-                                    RadialGradient(
-                                        colors: [
-                                            swatchColor.opacity(0.08),
-                                            swatchColor.opacity(0.36)
-                                        ],
-                                        center: .center,
-                                        startRadius: centerButtonSize * 0.45,
-                                        endRadius: dialSize * 0.52
-                                    )
+                        WheelSliceShape(startAngle: start, endAngle: end)
+                            .fill(
+                                RadialGradient(
+                                    colors: [
+                                        baseColor.opacity(0.78),
+                                        baseColor
+                                    ],
+                                    center: .center,
+                                    startRadius: centerButtonSize * 0.4,
+                                    endRadius: dialSize * 0.54
                                 )
-                        }
+                            )
                     }
                 }
                 .overlay(
@@ -343,8 +314,8 @@ struct SpinningWheelView: View {
                         .stroke(
                             isWinner
                                 ? StyleTheme.primaryText
-                                : Color.white.opacity(0.11),
-                            lineWidth: isWinner ? 1.25 : 0.65
+                                : Color.black.opacity(0.32),
+                            lineWidth: isWinner ? 1.5 : 0.9
                         )
                 )
             }
@@ -352,53 +323,13 @@ struct SpinningWheelView: View {
         .animation(.easeInOut(duration: 0.25), value: highlightedIndex)
     }
 
-    private func wheelGarmentMedallionsLayer(visuals: [SliceVisual]) -> some View {
-        let count = max(options.count, 1)
-        let sliceDegrees = 360.0 / Double(count)
-        let radius = dialSize / 2
-        let medallionOffset = radius * 0.845
-        let medallionSize: CGFloat = count > 9 ? 25 : 28
-
-        return ZStack {
-            ForEach(Array(options.enumerated()), id: \.element.id) { index, _ in
-                let midAngle = -90.0 + (Double(index) + 0.5) * sliceDegrees
-                let isWinner = highlightedIndex == index
-                let visual = visuals.indices.contains(index)
-                    ? visuals[index]
-                    : SliceVisual(primaryHex: "#C48A69", accentHex: "#1F2436", heroAssetName: GarmentSilhouette.blazer.assetName)
-
-                ZStack {
-                    Circle()
-                        .fill(StyleTheme.specimenMat)
-
-                    Image(visual.heroAssetName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: medallionSize - 6, height: medallionSize - 6)
-                        .rotationEffect(.degrees(-midAngle - rotation))
-                }
-                .frame(width: medallionSize, height: medallionSize)
-                .overlay(
-                    Circle()
-                        .stroke(
-                            isWinner ? StyleTheme.specimenInk.opacity(0.35) : Color(hex: visual.primaryHex).opacity(0.65),
-                            lineWidth: 1.0
-                        )
-                )
-                .shadow(color: Color.black.opacity(0.28), radius: 3, x: 0, y: 1.5)
-                .offset(x: medallionOffset)
-                .rotationEffect(.degrees(midAngle))
-            }
-        }
-    }
-
     private var wheelLabelsLayer: some View {
         let count = max(options.count, 1)
         let sliceDegrees = 360.0 / Double(count)
         let radius = dialSize / 2
-        let labelOffset = radius * (count >= 9 ? 0.525 : 0.515)
-        let labelWidth = radius * (count >= 9 ? 0.44 : 0.42)
-        let fontSize: CGFloat = count > 9 ? 8.8 : (count > 7 ? 9.6 : 10.8)
+        let labelOffset = radius * (count >= 9 ? 0.64 : 0.62)
+        let labelWidth = radius * (count >= 9 ? 0.54 : 0.50)
+        let fontSize: CGFloat = count > 9 ? 9.8 : (count > 7 ? 10.6 : 11.8)
 
         return ZStack {
             ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
@@ -409,12 +340,13 @@ struct SpinningWheelView: View {
                 let isWinner = highlightedIndex == index
 
                 Text(option.title)
-                    .font(.system(size: fontSize, weight: isWinner ? .bold : .medium))
+                    .font(.system(size: fontSize, weight: isWinner ? .bold : .semibold))
                     .tracking(-0.2)
-                    .foregroundStyle(isWinner ? StyleTheme.specimenInk : StyleTheme.primaryText)
+                    .foregroundStyle(isWinner ? StyleTheme.specimenInk : Color.white)
+                    .shadow(color: isWinner ? Color.clear : Color.black.opacity(0.28), radius: 1.5, x: 0, y: 0.75)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.65)
+                    .minimumScaleFactor(0.68)
                     .frame(width: labelWidth)
                     .rotationEffect(.degrees(shouldFlipForReadability ? 180 : 0))
                     .offset(x: labelOffset)
