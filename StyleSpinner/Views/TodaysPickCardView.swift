@@ -167,8 +167,28 @@ struct TodaysPickCardView: View {
     }
 }
 
-#Preview {
+#Preview("Parisian Trench (With Scarf)") {
     let sample = StylePresets.defaults(for: .dailyOutfit)[1]
+    ScrollView {
+        TodaysPickCardView(
+            category: .dailyOutfit,
+            pick: sample,
+            board: EditorialLookBoard.board(for: sample, category: .dailyOutfit),
+            isSpinning: false,
+            isSaved: false,
+            isLoggedToday: false,
+            onRestyle: {},
+            onImportPhotoData: { _ in },
+            onToggleSave: {},
+            onWearToday: {}
+        )
+        .padding(20)
+    }
+    .background(StyleTheme.background)
+}
+
+#Preview("Silk Slip Evening (Clean 4-Piece)") {
+    let sample = StylePresets.defaults(for: .dailyOutfit)[4]
     ScrollView {
         TodaysPickCardView(
             category: .dailyOutfit,

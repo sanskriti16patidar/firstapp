@@ -196,4 +196,26 @@ struct StyleSpinnerTests {
         store.shuffleActiveMix()
         #expect(store.activeOptions.count >= StyleStore.minimumActiveOptions)
     }
+
+    @Test func accessoryCurationOmitsScarfAndGlassesWhereMinimal() {
+        let minimalBoard = EditorialLookBoard.board(for: StyleOption(title: "Minimalist Black"), category: .dailyOutfit)
+        #expect(minimalBoard.pieces.count == 4)
+        #expect(!minimalBoard.pieces.contains(where: { $0.silhouette == .silkScarf || $0.silhouette == .sunglasses }))
+
+        let eveningBoard = EditorialLookBoard.board(for: StyleOption(title: "Silk Slip Evening"), category: .dailyOutfit)
+        #expect(eveningBoard.pieces.count == 4)
+        #expect(!eveningBoard.pieces.contains(where: { $0.silhouette == .silkScarf || $0.silhouette == .sunglasses }))
+
+        let cozyBoard = EditorialLookBoard.board(for: StyleOption(title: "Cozy Knit"), category: .dailyOutfit)
+        #expect(cozyBoard.pieces.count == 4)
+        #expect(!cozyBoard.pieces.contains(where: { $0.silhouette == .silkScarf || $0.silhouette == .sunglasses }))
+
+        let motoBoard = EditorialLookBoard.board(for: StyleOption(title: "City Moto"), category: .dailyOutfit)
+        #expect(motoBoard.pieces.contains(where: { $0.silhouette == .sunglasses }))
+        #expect(!motoBoard.pieces.contains(where: { $0.silhouette == .silkScarf }))
+
+        let trenchBoard = EditorialLookBoard.board(for: StyleOption(title: "Parisian Trench"), category: .dailyOutfit)
+        #expect(trenchBoard.pieces.contains(where: { $0.silhouette == .silkScarf }))
+        #expect(!trenchBoard.pieces.contains(where: { $0.silhouette == .sunglasses }))
+    }
 }

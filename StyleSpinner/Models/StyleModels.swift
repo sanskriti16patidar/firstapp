@@ -281,7 +281,7 @@ private struct WardrobeLookFormula {
     let bottoms: [WardrobeGarmentSpec]
     let shoes: [WardrobeGarmentSpec]
     let bags: [WardrobeGarmentSpec]
-    let accents: [WardrobeGarmentSpec]
+    let accents: [WardrobeGarmentSpec?]
     let swatches: [String]
     let notes: [String]
     let isCustomFallback: Bool
@@ -291,7 +291,7 @@ private struct WardrobeLookFormula {
         bottoms: [WardrobeGarmentSpec],
         shoes: [WardrobeGarmentSpec],
         bags: [WardrobeGarmentSpec],
-        accents: [WardrobeGarmentSpec],
+        accents: [WardrobeGarmentSpec?] = [nil],
         swatches: [String],
         notes: [String],
         isCustomFallback: Bool = false
@@ -300,7 +300,7 @@ private struct WardrobeLookFormula {
         self.bottoms = bottoms
         self.shoes = shoes
         self.bags = bags
-        self.accents = accents
+        self.accents = accents.isEmpty ? [nil] : accents
         self.swatches = swatches
         self.notes = notes
         self.isCustomFallback = isCustomFallback
@@ -328,7 +328,8 @@ struct EditorialLookBoard: Equatable {
         let bottom = formula.bottoms[bottomIndex]
         let shoe = formula.shoes[(seed + v) % formula.shoes.count]
         let bag = formula.bags[(seed + v + 1) % formula.bags.count]
-        let accent = formula.accents[(seed + v) % formula.accents.count]
+        let accentIndex = (v == 0 && !formula.isCustomFallback) ? 0 : (seed + v) % formula.accents.count
+        let accent = formula.accents[accentIndex]
         let note = formula.notes[(seed + v) % formula.notes.count]
 
         let pieces = composeLayout(
@@ -352,58 +353,79 @@ struct EditorialLookBoard: Equatable {
         bottom: WardrobeGarmentSpec,
         shoe: WardrobeGarmentSpec,
         bag: WardrobeGarmentSpec,
-        accent: WardrobeGarmentSpec,
+        accent: WardrobeGarmentSpec?,
         layoutVariant: Int
     ) -> [FlatLayPiece] {
-        // One-piece silhouette (silk slip dress) uses an airy column + outerwear/accent arrangement
+        let hasAccent = accent != nil
+        let bottomY: Double = hasAccent ? 0.79 : 0.77
+        let topScale: Double = hasAccent ? 1.0 : 1.02
+        let bottomScale: Double = hasAccent ? 0.92 : 0.95
+
+        var pieces: [FlatLayPiece]
+
+        // One-piece silhouette (silk slip dress) uses an airy column + outerwear arrangement
         if bottom.silhouette == .slipDress || top.silhouette == .slipDress {
             let dress = top.silhouette == .slipDress ? top : bottom
             let outer = top.silhouette == .slipDress ? bottom : top
 
-            return [
-                FlatLayPiece(id: "outer-\(outer.silhouette.rawValue)", silhouette: outer.silhouette, label: outer.label, colorHex: outer.hex, accentHex: "#EFE8DD", xRatio: 0.26, yRatio: 0.38, rotationDegrees: -4, scale: 0.98),
-                FlatLayPiece(id: "dress-\(dress.silhouette.rawValue)", silhouette: dress.silhouette, label: dress.label, colorHex: dress.hex, accentHex: "#EFE8DD", xRatio: 0.74, yRatio: 0.41, rotationDegrees: 4, scale: 1.0),
-                FlatLayPiece(id: "bag-\(bag.silhouette.rawValue)", silhouette: bag.silhouette, label: bag.label, colorHex: bag.hex, accentHex: "#FFFFFF", xRatio: 0.25, yRatio: 0.79, rotationDegrees: -5, scale: 0.92),
-                FlatLayPiece(id: "shoe-\(shoe.silhouette.rawValue)", silhouette: shoe.silhouette, label: shoe.label, colorHex: shoe.hex, accentHex: "#EFE8DD", xRatio: 0.73, yRatio: 0.80, rotationDegrees: 5, scale: 0.92),
-                FlatLayPiece(id: "accent-\(accent.silhouette.rawValue)", silhouette: accent.silhouette, label: accent.label, colorHex: accent.hex, accentHex: "#C48A69", xRatio: 0.50, yRatio: 0.57, rotationDegrees: -3, scale: 0.88)
+            pieces = [
+                FlatLayPiece(id: "outer-\(outer.silhouette.rawValue)", silhouette: outer.silhouette, label: outer.label, colorHex: outer.hex, accentHex: "#EFE8DD", xRatio: 0.27, yRatio: 0.37, rotationDegrees: -4, scale: topScale),
+                FlatLayPiece(id: "dress-\(dress.silhouette.rawValue)", silhouette: dress.silhouette, label: dress.label, colorHex: dress.hex, accentHex: "#EFE8DD", xRatio: 0.73, yRatio: 0.37, rotationDegrees: 4, scale: 0.97),
+                FlatLayPiece(id: "bag-\(bag.silhouette.rawValue)", silhouette: bag.silhouette, label: bag.label, colorHex: bag.hex, accentHex: "#FFFFFF", xRatio: 0.27, yRatio: 0.78, rotationDegrees: -5, scale: bottomScale),
+                FlatLayPiece(id: "shoe-\(shoe.silhouette.rawValue)", silhouette: shoe.silhouette, label: shoe.label, colorHex: shoe.hex, accentHex: "#EFE8DD", xRatio: 0.73, yRatio: 0.81, rotationDegrees: 5, scale: bottomScale)
             ]
+        } else {
+            switch layoutVariant {
+            case 0:
+                // Classic left-top / right-bottom Indyx grid
+                pieces = [
+                    FlatLayPiece(id: "top-\(top.silhouette.rawValue)", silhouette: top.silhouette, label: top.label, colorHex: top.hex, accentHex: "#EFE8DD", xRatio: 0.27, yRatio: 0.36, rotationDegrees: -4, scale: topScale),
+                    FlatLayPiece(id: "bottom-\(bottom.silhouette.rawValue)", silhouette: bottom.silhouette, label: bottom.label, colorHex: bottom.hex, accentHex: "#6E6862", xRatio: 0.73, yRatio: 0.38, rotationDegrees: 4, scale: topScale),
+                    FlatLayPiece(id: "bag-\(bag.silhouette.rawValue)", silhouette: bag.silhouette, label: bag.label, colorHex: bag.hex, accentHex: "#FFFFFF", xRatio: 0.26, yRatio: bottomY, rotationDegrees: -5, scale: bottomScale),
+                    FlatLayPiece(id: "shoe-\(shoe.silhouette.rawValue)", silhouette: shoe.silhouette, label: shoe.label, colorHex: shoe.hex, accentHex: "#EFE8DD", xRatio: 0.73, yRatio: bottomY + 0.01, rotationDegrees: 5, scale: bottomScale)
+                ]
+            case 1:
+                // Mirrored editorial spread: bottom on left, top on right
+                pieces = [
+                    FlatLayPiece(id: "bottom-\(bottom.silhouette.rawValue)", silhouette: bottom.silhouette, label: bottom.label, colorHex: bottom.hex, accentHex: "#6E6862", xRatio: 0.27, yRatio: 0.37, rotationDegrees: -4, scale: topScale),
+                    FlatLayPiece(id: "top-\(top.silhouette.rawValue)", silhouette: top.silhouette, label: top.label, colorHex: top.hex, accentHex: "#EFE8DD", xRatio: 0.73, yRatio: 0.36, rotationDegrees: 4, scale: topScale),
+                    FlatLayPiece(id: "shoe-\(shoe.silhouette.rawValue)", silhouette: shoe.silhouette, label: shoe.label, colorHex: shoe.hex, accentHex: "#EFE8DD", xRatio: 0.26, yRatio: bottomY, rotationDegrees: -5, scale: bottomScale),
+                    FlatLayPiece(id: "bag-\(bag.silhouette.rawValue)", silhouette: bag.silhouette, label: bag.label, colorHex: bag.hex, accentHex: "#FFFFFF", xRatio: 0.73, yRatio: bottomY, rotationDegrees: 5, scale: bottomScale)
+                ]
+            default:
+                // Diagonal studio flat-lay
+                pieces = [
+                    FlatLayPiece(id: "top-\(top.silhouette.rawValue)", silhouette: top.silhouette, label: top.label, colorHex: top.hex, accentHex: "#EFE8DD", xRatio: 0.28, yRatio: 0.36, rotationDegrees: -5, scale: topScale),
+                    FlatLayPiece(id: "bottom-\(bottom.silhouette.rawValue)", silhouette: bottom.silhouette, label: bottom.label, colorHex: bottom.hex, accentHex: "#6E6862", xRatio: 0.72, yRatio: 0.39, rotationDegrees: 4, scale: topScale),
+                    FlatLayPiece(id: "bag-\(bag.silhouette.rawValue)", silhouette: bag.silhouette, label: bag.label, colorHex: bag.hex, accentHex: "#FFFFFF", xRatio: 0.26, yRatio: bottomY, rotationDegrees: 4, scale: bottomScale),
+                    FlatLayPiece(id: "shoe-\(shoe.silhouette.rawValue)", silhouette: shoe.silhouette, label: shoe.label, colorHex: shoe.hex, accentHex: "#EFE8DD", xRatio: 0.73, yRatio: bottomY + 0.01, rotationDegrees: -5, scale: bottomScale)
+                ]
+            }
         }
 
-        switch layoutVariant {
-        case 0:
-            // Classic left-top / right-bottom Indyx grid with centered statement accent
-            return [
-                FlatLayPiece(id: "top-\(top.silhouette.rawValue)", silhouette: top.silhouette, label: top.label, colorHex: top.hex, accentHex: "#EFE8DD", xRatio: 0.26, yRatio: 0.37, rotationDegrees: -4, scale: 1.0),
-                FlatLayPiece(id: "bottom-\(bottom.silhouette.rawValue)", silhouette: bottom.silhouette, label: bottom.label, colorHex: bottom.hex, accentHex: "#6E6862", xRatio: 0.74, yRatio: 0.39, rotationDegrees: 4, scale: 1.0),
-                FlatLayPiece(id: "bag-\(bag.silhouette.rawValue)", silhouette: bag.silhouette, label: bag.label, colorHex: bag.hex, accentHex: "#FFFFFF", xRatio: 0.25, yRatio: 0.79, rotationDegrees: -5, scale: 0.92),
-                FlatLayPiece(id: "shoe-\(shoe.silhouette.rawValue)", silhouette: shoe.silhouette, label: shoe.label, colorHex: shoe.hex, accentHex: "#EFE8DD", xRatio: 0.74, yRatio: 0.80, rotationDegrees: 5, scale: 0.92),
-                FlatLayPiece(id: "accent-\(accent.silhouette.rawValue)", silhouette: accent.silhouette, label: accent.label, colorHex: accent.hex, accentHex: "#C48A69", xRatio: 0.50, yRatio: 0.57, rotationDegrees: -4, scale: 0.88)
-            ]
-        case 1:
-            // Mirrored editorial spread: bottom on left, top on right, accent nestled center
-            return [
-                FlatLayPiece(id: "bottom-\(bottom.silhouette.rawValue)", silhouette: bottom.silhouette, label: bottom.label, colorHex: bottom.hex, accentHex: "#6E6862", xRatio: 0.26, yRatio: 0.38, rotationDegrees: -4, scale: 1.0),
-                FlatLayPiece(id: "top-\(top.silhouette.rawValue)", silhouette: top.silhouette, label: top.label, colorHex: top.hex, accentHex: "#EFE8DD", xRatio: 0.74, yRatio: 0.37, rotationDegrees: 4, scale: 1.0),
-                FlatLayPiece(id: "shoe-\(shoe.silhouette.rawValue)", silhouette: shoe.silhouette, label: shoe.label, colorHex: shoe.hex, accentHex: "#EFE8DD", xRatio: 0.25, yRatio: 0.79, rotationDegrees: -5, scale: 0.92),
-                FlatLayPiece(id: "bag-\(bag.silhouette.rawValue)", silhouette: bag.silhouette, label: bag.label, colorHex: bag.hex, accentHex: "#FFFFFF", xRatio: 0.74, yRatio: 0.79, rotationDegrees: 5, scale: 0.92),
-                FlatLayPiece(id: "accent-\(accent.silhouette.rawValue)", silhouette: accent.silhouette, label: accent.label, colorHex: accent.hex, accentHex: "#C48A69", xRatio: 0.50, yRatio: 0.58, rotationDegrees: 5, scale: 0.88)
-            ]
-        default:
-            // Diagonal studio flat-lay
-            return [
-                FlatLayPiece(id: "top-\(top.silhouette.rawValue)", silhouette: top.silhouette, label: top.label, colorHex: top.hex, accentHex: "#EFE8DD", xRatio: 0.27, yRatio: 0.37, rotationDegrees: -5, scale: 1.0),
-                FlatLayPiece(id: "bottom-\(bottom.silhouette.rawValue)", silhouette: bottom.silhouette, label: bottom.label, colorHex: bottom.hex, accentHex: "#6E6862", xRatio: 0.73, yRatio: 0.40, rotationDegrees: 4, scale: 1.0),
-                FlatLayPiece(id: "bag-\(bag.silhouette.rawValue)", silhouette: bag.silhouette, label: bag.label, colorHex: bag.hex, accentHex: "#FFFFFF", xRatio: 0.24, yRatio: 0.79, rotationDegrees: 4, scale: 0.92),
-                FlatLayPiece(id: "shoe-\(shoe.silhouette.rawValue)", silhouette: shoe.silhouette, label: shoe.label, colorHex: shoe.hex, accentHex: "#EFE8DD", xRatio: 0.74, yRatio: 0.80, rotationDegrees: -5, scale: 0.92),
-                FlatLayPiece(id: "accent-\(accent.silhouette.rawValue)", silhouette: accent.silhouette, label: accent.label, colorHex: accent.hex, accentHex: "#C48A69", xRatio: 0.50, yRatio: 0.56, rotationDegrees: -3, scale: 0.88)
-            ]
+        if let accent {
+            pieces.append(
+                FlatLayPiece(
+                    id: "accent-\(accent.silhouette.rawValue)",
+                    silhouette: accent.silhouette,
+                    label: accent.label,
+                    colorHex: accent.hex,
+                    accentHex: "#C48A69",
+                    xRatio: 0.50,
+                    yRatio: layoutVariant == 1 ? 0.58 : 0.57,
+                    rotationDegrees: layoutVariant == 1 ? 5 : -4,
+                    scale: 0.88
+                )
+            )
         }
+
+        return pieces
     }
 
     private static func resolveFormula(for option: StyleOption, category: StyleCategory) -> WardrobeLookFormula {
         let key = option.title.lowercased()
 
-        // Outerwear & Parisian Trench silhouettes
+        // Outerwear & Parisian Trench silhouettes (intentional silk scarf option, no cluttered glasses)
         if key.contains("trench") || key.contains("parisian") || key.contains("espresso atelier") {
             return WardrobeLookFormula(
                 tops: [
@@ -425,7 +447,7 @@ struct EditorialLookBoard: Equatable {
                 ],
                 accents: [
                     WardrobeGarmentSpec(silhouette: .silkScarf, label: "Printed Silk Scarf", hex: "#E0533C"),
-                    WardrobeGarmentSpec(silhouette: .sunglasses, label: "Tortoise Frames", hex: "#3D2B24")
+                    nil
                 ],
                 swatches: ["#D6C5AD", "#1F2436", "#6B2D38"],
                 notes: [
@@ -435,7 +457,7 @@ struct EditorialLookBoard: Equatable {
             )
         }
 
-        // Leather Moto / Downtown Edge
+        // Leather Moto / Downtown Edge (sleek dark sunglasses fit, no scarf)
         if key.contains("moto") || key.contains("leather") || key.contains("downtown") {
             return WardrobeLookFormula(
                 tops: [
@@ -456,7 +478,8 @@ struct EditorialLookBoard: Equatable {
                     WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Leather Tote", hex: "#C48A69")
                 ],
                 accents: [
-                    WardrobeGarmentSpec(silhouette: .sunglasses, label: "Noir Oval Frames", hex: "#1F2436")
+                    WardrobeGarmentSpec(silhouette: .sunglasses, label: "Noir Oval Frames", hex: "#1F2436"),
+                    nil
                 ],
                 swatches: ["#1F2436", "#FFFFFF", "#3E6FE3"],
                 notes: [
@@ -466,7 +489,7 @@ struct EditorialLookBoard: Equatable {
             )
         }
 
-        // Evening / Silk Slip Dress / Romantic Burgundy
+        // Evening / Silk Slip Dress / Romantic Burgundy (clean 4-piece silhouette—no daytime glasses or scarf clutter)
         if key.contains("slip") || key.contains("evening") || key.contains("burgundy") || key.contains("blush") {
             return WardrobeLookFormula(
                 tops: [
@@ -486,19 +509,16 @@ struct EditorialLookBoard: Equatable {
                 bags: [
                     WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Pebble Crescent Bag", hex: "#1F2436")
                 ],
-                accents: [
-                    WardrobeGarmentSpec(silhouette: .silkScarf, label: "Silk Twill Scarf", hex: "#E0533C"),
-                    WardrobeGarmentSpec(silhouette: .sunglasses, label: "Tortoise Frames", hex: "#3D2B24")
-                ],
+                accents: [nil],
                 swatches: ["#4A322B", "#6B2D38", "#EED5C8"],
                 notes: [
                     "Draped espresso silk feels effortless after dusk—layer a tailored blazer over the shoulders and add oxblood flats.",
-                    "Pair bias-cut satin sheen with matte leather and delicate hardware for understated evening polish."
+                    "Pair bias-cut satin sheen with matte leather and clean tailoring for understated evening polish."
                 ]
             )
         }
 
-        // Cozy Knit / Cardigan / Coastal / Sage / Soft Pastel
+        // Cozy Knit / Cardigan / Sage / Soft Pastel (clean 4-piece cozy textures—no scarf/glasses clutter)
         if key.contains("knit") || key.contains("cardigan") || key.contains("sage") || key.contains("pastel") || key.contains("creative") {
             return WardrobeLookFormula(
                 tops: [
@@ -520,19 +540,16 @@ struct EditorialLookBoard: Equatable {
                     WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Carryall", hex: "#C48A69"),
                     WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Crescent Bag", hex: "#1F2436")
                 ],
-                accents: [
-                    WardrobeGarmentSpec(silhouette: .silkScarf, label: "Silk Scarf", hex: "#E0533C"),
-                    WardrobeGarmentSpec(silhouette: .sunglasses, label: "Tortoise Oval", hex: "#3D2B24")
-                ],
+                accents: [nil],
                 swatches: ["#9CAF96", "#EFE8DD", "#C48A69"],
                 notes: [
                     "Mix lofty ribbed wool knitwear against fluid satin or relaxed denim for warm, tactile dimension.",
-                    "Soft sage and ivory tones come alive when anchored by cognac leather and a patterned silk square."
+                    "Soft sage and ivory tones come alive when anchored by cognac leather and crisp tonal footwear."
                 ]
             )
         }
 
-        // Utility / Streetwear / Olive / Athleisure / Cargo
+        // Utility / Streetwear / Olive / Athleisure / Cargo (clean 4-piece streetwear—occasional shades on Restyle, never scarf)
         if key.contains("street") || key.contains("cargo") || key.contains("olive") || key.contains("athleisure") || key.contains("studio") {
             return WardrobeLookFormula(
                 tops: [
@@ -553,18 +570,18 @@ struct EditorialLookBoard: Equatable {
                     WardrobeGarmentSpec(silhouette: .toteBag, label: "Everyday Tote", hex: "#C48A69")
                 ],
                 accents: [
-                    WardrobeGarmentSpec(silhouette: .sunglasses, label: "90s Oval Shades", hex: "#3D2B24"),
-                    WardrobeGarmentSpec(silhouette: .silkScarf, label: "Silk Pocket Square", hex: "#E0533C")
+                    nil,
+                    WardrobeGarmentSpec(silhouette: .sunglasses, label: "90s Oval Shades", hex: "#3D2B24")
                 ],
                 swatches: ["#6F7354", "#1F2436", "#EFE8DD"],
                 notes: [
                     "Balance relaxed olive utility trousers with a crisp boxy tee and retro suede trainers.",
-                    "Play with utilitarian volume below and structured outerwear up top, finished with sleek shades."
+                    "Play with utilitarian volume below and structured outerwear up top—keep accessories minimal."
                 ]
             )
         }
 
-        // Prep School / Casual Chic / Tailored Blazer / Quiet Luxury / Ivory & Camel
+        // Prep School / Casual Chic / Quiet Luxury / Ivory & Camel (tailored 4-piece edit)
         if key.contains("casual") || key.contains("prep") || key.contains("luxury") || key.contains("camel") || key.contains("cream") || key.contains("oatmeal") || key.contains("sand") {
             return WardrobeLookFormula(
                 tops: [
@@ -585,19 +602,45 @@ struct EditorialLookBoard: Equatable {
                     WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Leather Tote", hex: "#C48A69"),
                     WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Crescent Bag", hex: "#1F2436")
                 ],
-                accents: [
-                    WardrobeGarmentSpec(silhouette: .sunglasses, label: "Tortoise Frames", hex: "#3D2B24"),
-                    WardrobeGarmentSpec(silhouette: .silkScarf, label: "Terracotta Scarf", hex: "#E0533C")
-                ],
+                accents: [nil],
                 swatches: ["#C48A69", "#FBF5EC", "#1F2436"],
                 notes: [
                     "Pair relaxed camel tailoring with crisp shirting and espresso leather loafers for effortless polish.",
-                    "Anchor warm tonal neutrals with structured pleated wool and dark tortoiseshell accents."
+                    "Let quiet luxury speak through clean 4-piece tailoring and warm caramel leather."
                 ]
             )
         }
 
-        // Vintage Denim / 90s / Off-Duty Model / Coastal Linen / Riviera / Butter
+        // Riviera Scarf Edit specifically highlights the silk scarf
+        if key.contains("scarf") {
+            return WardrobeLookFormula(
+                tops: [
+                    WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Linen Button-Down", hex: "#FFFFFF"),
+                    WardrobeGarmentSpec(silhouette: .knitSweater, label: "Ivory Fine Knit", hex: "#EFE8DD")
+                ],
+                bottoms: [
+                    WardrobeGarmentSpec(silhouette: .denim, label: "90s Straight Jeans", hex: "#3E6FE3"),
+                    WardrobeGarmentSpec(silhouette: .skirt, label: "Silk Midi Skirt", hex: "#EED5C8")
+                ],
+                shoes: [
+                    WardrobeGarmentSpec(silhouette: .loafers, label: "Penny Loafers", hex: "#3D2B24"),
+                    WardrobeGarmentSpec(silhouette: .balletFlats, label: "Oxblood Flats", hex: "#6B2D38")
+                ],
+                bags: [
+                    WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Leather Tote", hex: "#C48A69")
+                ],
+                accents: [
+                    WardrobeGarmentSpec(silhouette: .silkScarf, label: "Printed Silk Scarf", hex: "#E0533C")
+                ],
+                swatches: ["#E0533C", "#FFFFFF", "#C48A69"],
+                notes: [
+                    "Knot a terracotta silk square loosely around open poplin or at the handle of a cognac tote.",
+                    "Sunlit Riviera tailoring keeps proportions relaxed so the printed silk scarf anchors the palette."
+                ]
+            )
+        }
+
+        // Vintage Denim / 90s / Off-Duty Model / Coastal Linen / Riviera / Butter (sunny sunglasses fit naturally)
         if key.contains("denim") || key.contains("90s") || key.contains("vintage") || key.contains("model") || key.contains("riviera") || key.contains("coastal") || key.contains("butter") {
             return WardrobeLookFormula(
                 tops: [
@@ -620,17 +663,17 @@ struct EditorialLookBoard: Equatable {
                 ],
                 accents: [
                     WardrobeGarmentSpec(silhouette: .sunglasses, label: "90s Oval Frames", hex: "#3D2B24"),
-                    WardrobeGarmentSpec(silhouette: .silkScarf, label: "Printed Silk Scarf", hex: "#E0533C")
+                    nil
                 ],
                 swatches: ["#3E6FE3", "#FFFFFF", "#C48A69"],
                 notes: [
                     "Keep the denim wash vintage and high-waisted, then loosen up crisp shirting with rolled sleeves.",
-                    "Off-duty ease: pair straight-leg denim and a boxy tee with structured leather accessories."
+                    "Off-duty ease: pair straight-leg denim and a boxy tee with structured leather and sunlit shades."
                 ]
             )
         }
 
-        // Minimalist Black / Monochrome / Slate / Gallery Minimal
+        // Minimalist Black / Monochrome / Slate / Gallery Minimal (strictly uncluttered 4-piece gallery edit)
         if key.contains("black") || key.contains("monochrome") || key.contains("slate") || key.contains("minimal") || key.contains("clean") {
             return WardrobeLookFormula(
                 tops: [
@@ -649,9 +692,7 @@ struct EditorialLookBoard: Equatable {
                 bags: [
                     WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Sculpted Crescent", hex: "#1F2436")
                 ],
-                accents: [
-                    WardrobeGarmentSpec(silhouette: .sunglasses, label: "Slim Acetate Shades", hex: "#1F2436")
-                ],
+                accents: [nil],
                 swatches: ["#1F2436", "#6E6862", "#FFFFFF"],
                 notes: [
                     "Monochrome feels richest through texture contrast: crisp poplin, tailored wool, and polished calfskin.",
@@ -689,9 +730,12 @@ struct EditorialLookBoard: Equatable {
             WardrobeGarmentSpec(silhouette: .toteBag, label: "Leather Tote", hex: "#C48A69"),
             WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Crescent Bag", hex: "#1F2436")
         ]
-        let allAccents: [WardrobeGarmentSpec] = [
-            WardrobeGarmentSpec(silhouette: .silkScarf, label: "Silk Twill Scarf", hex: "#E0533C"),
-            WardrobeGarmentSpec(silhouette: .sunglasses, label: "Tortoise Frames", hex: "#3D2B24")
+        let allAccents: [WardrobeGarmentSpec?] = [
+            nil,
+            nil,
+            WardrobeGarmentSpec(silhouette: .sunglasses, label: "Tortoise Frames", hex: "#3D2B24"),
+            nil,
+            WardrobeGarmentSpec(silhouette: .silkScarf, label: "Silk Twill Scarf", hex: "#E0533C")
         ]
 
         let palette = ["#C48A69", "#1F2436", "#4EA374", "#E0533C", "#6B2D38"]
@@ -709,7 +753,7 @@ struct EditorialLookBoard: Equatable {
             swatches: [c1, c2, c3],
             notes: [
                 "Anchor today's edit around \(option.title), pairing rich natural textiles with sculptural leather accents.",
-                "Style \(option.title) with balanced proportions—mix relaxed tailoring and warm statement accessories."
+                "Style \(option.title) with balanced proportions—mix relaxed tailoring and warm statement pieces."
             ],
             isCustomFallback: true
         )
