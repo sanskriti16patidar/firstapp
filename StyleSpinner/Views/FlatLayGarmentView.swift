@@ -20,7 +20,8 @@ struct FlatLayGarmentView: View {
         VStack(spacing: 4) {
             ZStack(alignment: .topTrailing) {
                 garmentImage
-                    .shadow(color: Color.black.opacity(0.18), radius: 8, x: 2, y: 5)
+                    .shadow(color: Color.black.opacity(0.22), radius: 10, x: 2, y: 6)
+                    .shadow(color: Color.black.opacity(0.08), radius: 2, x: 0, y: 1)
 
                 if let onRemove {
                     Button(action: onRemove) {

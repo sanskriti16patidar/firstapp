@@ -14,6 +14,7 @@ struct TodaysPickCardView: View {
     let pick: StyleOption?
     let board: EditorialLookBoard?
     let isSpinning: Bool
+    var isLockedPick: Bool = true
     let isSaved: Bool
     let isLoggedToday: Bool
     var isImportingPhoto: Bool = false
@@ -29,6 +30,13 @@ struct TodaysPickCardView: View {
         return Array(tags.prefix(3))
     }
 
+    private var leadSwatchColor: Color {
+        if let hex = board?.swatches.first {
+            return Color(hex: hex)
+        }
+        return StyleTheme.accentTerracotta
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             // Razor-thin Cosmos hairline divider separating the dial from the spread
@@ -40,16 +48,20 @@ struct TodaysPickCardView: View {
             // Monospaced Cosmos eyebrow + status row
             HStack(spacing: 8) {
                 HStack(spacing: 6) {
-                    if isSpinning {
-                        Circle()
-                            .fill(StyleTheme.accentTerracotta)
-                            .frame(width: 5.5, height: 5.5)
-                    }
+                    Circle()
+                        .fill(isSpinning ? StyleTheme.accentTerracotta : leadSwatchColor)
+                        .frame(width: 6, height: 6)
 
-                    Text(isSpinning ? "CURATING ELEMENT" : "ELEMENT · \(category.rawValue.uppercased())")
-                        .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                        .tracking(1.4)
-                        .foregroundStyle(isSpinning ? StyleTheme.primaryText : StyleTheme.secondaryText)
+                    Text(
+                        isSpinning
+                            ? "CURATING ELEMENT"
+                            : (isLockedPick
+                                ? "TODAY'S PICK · \(category.rawValue.uppercased())"
+                                : "ON DIAL · \(category.rawValue.uppercased())")
+                    )
+                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                    .tracking(1.4)
+                    .foregroundStyle(isSpinning ? StyleTheme.primaryText : StyleTheme.secondaryText)
                 }
 
                 Spacer()
@@ -59,42 +71,71 @@ struct TodaysPickCardView: View {
                         .tint(StyleTheme.primaryText)
                         .scaleEffect(0.78)
                 } else if pick != nil {
-                    Button(action: onToggleSave) {
-                        Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
-                            .font(.system(size: 13.5, weight: .medium))
-                            .foregroundStyle(isSaved ? StyleTheme.accentTerracotta : StyleTheme.primaryText)
-                            .frame(width: 32, height: 32)
-                            .background(Circle().fill(StyleTheme.cardBackground))
-                            .overlay(
-                                Circle().stroke(
-                                    isSaved ? StyleTheme.accentTerracotta.opacity(0.45) : StyleTheme.border,
-                                    lineWidth: 0.75
+                    HStack(spacing: 8) {
+                        if !isLockedPick {
+                            Text("LIVE PREVIEW")
+                                .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                                .tracking(1.0)
+                                .foregroundStyle(StyleTheme.secondaryText)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(StyleTheme.cardBackground))
+                                .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
+                        }
+
+                        Button(action: onToggleSave) {
+                            Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
+                                .font(.system(size: 13.5, weight: .medium))
+                                .foregroundStyle(isSaved ? StyleTheme.accentTerracotta : StyleTheme.primaryText)
+                                .frame(width: 32, height: 32)
+                                .background(Circle().fill(StyleTheme.cardBackground))
+                                .overlay(
+                                    Circle().stroke(
+                                        isSaved ? StyleTheme.accentTerracotta.opacity(0.45) : StyleTheme.border,
+                                        lineWidth: 0.75
+                                    )
                                 )
-                            )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(isSaved ? "Remove from Clusters" : "Save to Clusters")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isSaved ? "Remove from Clusters" : "Save to Clusters")
                 }
             }
 
-            // Tight-tracked Cosmos sans headline
-            Group {
-                if let pick {
-                    Text(pick.title)
-                        .font(.system(size: 29, weight: .medium))
-                        .tracking(-0.8)
-                        .foregroundStyle(StyleTheme.primaryText)
-                        .transition(.opacity.combined(with: .move(edge: .bottom)))
-                } else {
-                    Text(isSpinning ? "Assembling your silhouette..." : "Spin or flick the dial to curate today’s flat-lay")
-                        .font(.system(size: 19, weight: .regular))
-                        .tracking(-0.4)
-                        .foregroundStyle(StyleTheme.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+            // Tight-tracked Cosmos sans headline + chromatic palette bar
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Group {
+                    if let pick {
+                        Text(pick.title)
+                            .font(.system(size: 29, weight: .medium))
+                            .tracking(-0.8)
+                            .foregroundStyle(StyleTheme.primaryText)
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    } else {
+                        Text(isSpinning ? "Assembling your silhouette..." : "Spin or flick the dial to curate today’s flat-lay")
+                            .font(.system(size: 19, weight: .regular))
+                            .tracking(-0.4)
+                            .foregroundStyle(StyleTheme.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .animation(.spring(response: 0.42, dampingFraction: 0.85), value: pick?.id)
+
+                if let board, !isSpinning {
+                    HStack(spacing: 4) {
+                        ForEach(board.swatches, id: \.self) { hex in
+                            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                .fill(Color(hex: hex))
+                                .frame(width: 14, height: 14)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                        .stroke(Color.white.opacity(0.22), lineWidth: 0.6)
+                                )
+                        }
+                    }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .animation(.spring(response: 0.42, dampingFraction: 0.85), value: pick?.id)
 
             // Monochrome Cosmos descriptor tags
             HStack(spacing: 8) {

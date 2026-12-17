@@ -95,6 +95,34 @@ final class StyleStore {
         return activeOptions.firstIndex(where: { $0.id == pick.id })
     }
 
+    /// Live slice index currently aligned under the 12 o'clock needle (during drag, idle, or locked).
+    var alignedSliceIndex: Int? {
+        guard !activeOptions.isEmpty else { return nil }
+        if let highlighted = highlightedSliceIndex {
+            return highlighted
+        }
+        return Self.winningSliceIndex(forRotation: wheelRotation, sliceCount: activeOptions.count)
+    }
+
+    /// The spun pick if locked, or the live option currently under the 12 o'clock needle.
+    var livePreviewPick: StyleOption? {
+        if let pick = currentPick {
+            return pick
+        }
+        guard let idx = alignedSliceIndex, activeOptions.indices.contains(idx) else { return nil }
+        return activeOptions[idx]
+    }
+
+    /// The editorial flat-lay board for `livePreviewPick` (locked or live-aligned), enriched with pinned pieces.
+    var livePreviewBoard: EditorialLookBoard? {
+        guard let pick = livePreviewPick else { return nil }
+        return boardWithPinnedPieces(
+            for: pick,
+            category: selectedCategory,
+            variation: currentBoardVariation
+        )
+    }
+
     /// The editorial flat-lay board for the active pick, enriched with any pinned user closet pieces.
     var currentEditorialBoard: EditorialLookBoard? {
         guard let pick = currentPick else { return nil }
@@ -106,12 +134,12 @@ final class StyleStore {
     }
 
     var isCurrentPickSaved: Bool {
-        guard let pick = currentPick else { return false }
+        guard let pick = livePreviewPick else { return false }
         return savedBoards.contains { $0.title == pick.title && $0.category == selectedCategory }
     }
 
     var isCurrentPickLoggedToday: Bool {
-        guard let pick = currentPick else { return false }
+        guard let pick = livePreviewPick else { return false }
         return loggedDays[Self.dayKey(for: .now)]?.title == pick.title
     }
 
@@ -151,9 +179,15 @@ final class StyleStore {
 
     /// Cycles the active flat-lay board through alternate wardrobe pairings and layouts.
     func restyleCurrentBoard() {
-        guard currentPick != nil, !isSpinning else { return }
+        guard livePreviewPick != nil, !isSpinning else { return }
         boardVariationByCategory[selectedCategory] = currentBoardVariation + 1
         triggerImpact(style: .light)
+    }
+
+    /// Locks the currently aligned wheel option as the active pick when user acts on the live preview.
+    func lockAlignedPickIfNeeded() {
+        guard currentPick == nil, let preview = livePreviewPick else { return }
+        currentPickByCategory[selectedCategory] = preview
     }
 
     /// Shuffles which subset of options are active on the dial (up to 10 slices) for fresh variety.
@@ -333,7 +367,8 @@ final class StyleStore {
             closetPieces.insert(piece, at: 0)
             persistJSON(closetPieces, key: closetPiecesKey)
 
-            if currentPick != nil {
+            if livePreviewPick != nil {
+                lockAlignedPickIfNeeded()
                 pinClosetPieceToCurrentPick(piece)
             }
             triggerNotification(type: .success)
@@ -403,6 +438,7 @@ final class StyleStore {
     // MARK: - Lookbook Archive & Outfit Calendar
 
     func toggleSaveCurrentBoard() {
+        lockAlignedPickIfNeeded()
         guard let pick = currentPick else { return }
         if let existingIndex = savedBoards.firstIndex(where: { $0.title == pick.title && $0.category == selectedCategory }) {
             savedBoards.remove(at: existingIndex)
@@ -435,6 +471,7 @@ final class StyleStore {
     }
 
     func logCurrentPickForToday() {
+        lockAlignedPickIfNeeded()
         guard let pick = currentPick else { return }
         let editorial = EditorialLookBoard.board(
             for: pick,

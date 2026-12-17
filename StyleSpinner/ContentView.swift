@@ -30,6 +30,7 @@ struct ContentView: View {
 
                     SpinningWheelView(
                         options: store.activeOptions,
+                        category: store.selectedCategory,
                         rotation: store.wheelRotation,
                         isSpinning: store.isSpinning,
                         highlightedIndex: store.highlightedSliceIndex,
@@ -47,9 +48,10 @@ struct ContentView: View {
 
                     TodaysPickCardView(
                         category: store.selectedCategory,
-                        pick: store.currentPick,
-                        board: store.currentEditorialBoard,
+                        pick: store.livePreviewPick,
+                        board: store.livePreviewBoard,
                         isSpinning: store.isSpinning,
+                        isLockedPick: store.currentPick != nil,
                         isSaved: store.isCurrentPickSaved,
                         isLoggedToday: store.isCurrentPickLoggedToday,
                         isImportingPhoto: store.isImportingPhoto,

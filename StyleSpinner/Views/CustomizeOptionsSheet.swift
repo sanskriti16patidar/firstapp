@@ -232,15 +232,16 @@ struct CustomizeOptionsSheet: View {
             Spacer()
 
             if option.isEnabled {
-                let activeIndex = store.activeOptions.firstIndex(where: { $0.id == option.id }) ?? index
-                let color = StyleTheme.sliceAppearance(
-                    at: activeIndex,
-                    totalCount: max(store.activeOptions.count, 1)
-                ).fill
+                let swatches = EditorialLookBoard.board(for: option, category: store.selectedCategory).swatches
 
-                Circle()
-                    .fill(color)
-                    .frame(width: 8, height: 8)
+                HStack(spacing: -3) {
+                    ForEach(swatches, id: \.self) { hex in
+                        Circle()
+                            .fill(Color(hex: hex))
+                            .frame(width: 11, height: 11)
+                            .overlay(Circle().stroke(StyleTheme.cardBackground, lineWidth: 1.2))
+                    }
+                }
             } else {
                 Text("HIDDEN")
                     .font(.system(size: 9.5, weight: .medium, design: .monospaced))

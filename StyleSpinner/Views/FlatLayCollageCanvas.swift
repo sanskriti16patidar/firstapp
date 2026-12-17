@@ -51,7 +51,7 @@ struct FlatLayCollageCanvas: View {
                                 onRemoveCustomPiece.map { handler in { handler(uuid) } }
                             }
                         )
-                        .scaleEffect(piece.scale * (isDragging ? 1.07 : 1.0))
+                        .scaleEffect(piece.scale * 1.08 * (isDragging ? 1.08 : 1.0))
                         .rotationEffect(.degrees(piece.rotationDegrees))
                         .position(
                             x: size.width * piece.xRatio + stored.width + active.width,
@@ -78,17 +78,25 @@ struct FlatLayCollageCanvas: View {
                     // Top-left swatches + top-right Cosmos micro controls
                     VStack {
                         HStack {
-                            HStack(spacing: 5) {
-                                ForEach(board.swatches, id: \.self) { hex in
-                                    Circle()
-                                        .fill(Color(hex: hex))
-                                        .frame(width: 10, height: 10)
-                                        .overlay(Circle().stroke(Color.white.opacity(0.45), lineWidth: 0.75))
+                            HStack(spacing: 6) {
+                                HStack(spacing: 4) {
+                                    ForEach(board.swatches, id: \.self) { hex in
+                                        Circle()
+                                            .fill(Color(hex: hex))
+                                            .frame(width: 10, height: 10)
+                                            .overlay(Circle().stroke(Color.white.opacity(0.45), lineWidth: 0.75))
+                                    }
                                 }
+
+                                Text("\(board.pieces.count) PCS")
+                                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                                    .tracking(0.6)
+                                    .foregroundStyle(StyleTheme.primaryText.opacity(0.85))
                             }
                             .padding(.horizontal, 9)
                             .padding(.vertical, 6)
                             .background(Capsule().fill(StyleTheme.specimenInk.opacity(0.86)))
+                            .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 0.75))
 
                             Spacer()
 
@@ -242,12 +250,22 @@ struct FlatLayCollageCanvas: View {
 
     private var studioBackdrop: some View {
         ZStack {
-            StyleTheme.specimenMat
+            // Softbox studio lighting gradient over Warm Alabaster specimen mat
+            RadialGradient(
+                colors: [
+                    Color(hex: "#FAF8F4"),
+                    StyleTheme.specimenMat,
+                    Color(hex: "#E8E2D7")
+                ],
+                center: .center,
+                startRadius: 24,
+                endRadius: 240
+            )
 
-            // Subtle architectural dot grid like an archival Cosmos specimen sheet
+            // Subtle architectural dot grid & studio corner registration marks
             Canvas { context, size in
                 let step: CGFloat = 22
-                let dotColor = StyleTheme.specimenInk.opacity(0.12)
+                let dotColor = StyleTheme.specimenInk.opacity(0.11)
                 var x: CGFloat = 16
                 while x < size.width - 10 {
                     var y: CGFloat = 16
@@ -258,6 +276,23 @@ struct FlatLayCollageCanvas: View {
                     }
                     x += step
                 }
+
+                // Bottom architectural corner brackets
+                let bracketColor = StyleTheme.specimenInk.opacity(0.22)
+                let margin: CGFloat = 14
+                let len: CGFloat = 10
+
+                var bl = Path()
+                bl.move(to: CGPoint(x: margin, y: size.height - margin - len))
+                bl.addLine(to: CGPoint(x: margin, y: size.height - margin))
+                bl.addLine(to: CGPoint(x: margin + len, y: size.height - margin))
+                context.stroke(bl, with: .color(bracketColor), lineWidth: 1.0)
+
+                var br = Path()
+                br.move(to: CGPoint(x: size.width - margin - len, y: size.height - margin))
+                br.addLine(to: CGPoint(x: size.width - margin, y: size.height - margin))
+                br.addLine(to: CGPoint(x: size.width - margin, y: size.height - margin - len))
+                context.stroke(br, with: .color(bracketColor), lineWidth: 1.0)
             }
         }
     }

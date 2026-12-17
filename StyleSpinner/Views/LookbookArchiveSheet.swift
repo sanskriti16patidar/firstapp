@@ -265,24 +265,62 @@ struct LookbookArchiveSheet: View {
     }
 
     private var emptyStateCard: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "circle.grid.2x2")
-                .font(.system(size: 24))
-                .foregroundStyle(StyleTheme.secondaryText)
+        VStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(
+                        RadialGradient(
+                            colors: [Color(hex: "#FAF8F4"), StyleTheme.specimenMat, Color(hex: "#E8E2D7")],
+                            center: .center,
+                            startRadius: 10,
+                            endRadius: 120
+                        )
+                    )
+                    .frame(width: 210, height: 110)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke(StyleTheme.border, lineWidth: 0.75)
+                    )
 
-            Text("No saved clusters yet")
-                .font(.system(size: 17, weight: .medium))
-                .tracking(-0.3)
-                .foregroundStyle(StyleTheme.primaryText)
+                HStack(spacing: -14) {
+                    Image(GarmentSilhouette.trenchCoat.assetName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 62, height: 74)
+                        .rotationEffect(.degrees(-8))
+                        .shadow(color: Color.black.opacity(0.20), radius: 6, x: 1, y: 4)
 
-            Text("Spin the dial and tap Save Look to collect your favorite flat-lay boards here.")
-                .font(.system(size: 13))
-                .tracking(-0.1)
-                .foregroundStyle(StyleTheme.secondaryText)
-                .multilineTextAlignment(.center)
+                    Image(GarmentSilhouette.denim.assetName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 50, height: 74)
+                        .rotationEffect(.degrees(5))
+                        .shadow(color: Color.black.opacity(0.20), radius: 6, x: 1, y: 4)
+
+                    Image(GarmentSilhouette.crossbodyBag.assetName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 48, height: 56)
+                        .rotationEffect(.degrees(-5))
+                        .shadow(color: Color.black.opacity(0.20), radius: 6, x: 1, y: 4)
+                }
+            }
+
+            VStack(spacing: 5) {
+                Text("Start your curated archive")
+                    .font(.system(size: 17, weight: .medium))
+                    .tracking(-0.3)
+                    .foregroundStyle(StyleTheme.primaryText)
+
+                Text("Spin the dial and tap Save Look to collect flat-lay boards here.")
+                    .font(.system(size: 13))
+                    .tracking(-0.1)
+                    .foregroundStyle(StyleTheme.secondaryText)
+                    .multilineTextAlignment(.center)
+            }
         }
         .frame(maxWidth: .infinity)
-        .padding(26)
+        .padding(22)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(StyleTheme.cardBackground)
@@ -298,9 +336,14 @@ struct LookbookArchiveSheet: View {
         let editorial = store.boardWithPinnedPieces(for: dummyOption, category: saved.category)
 
         return VStack(alignment: .leading, spacing: 10) {
-            // Mini flat-lay studio cutout thumbnail on warm alabaster specimen mat
+            // Mini flat-lay studio cutout thumbnail on softbox-lit specimen mat
             ZStack {
-                StyleTheme.specimenMat
+                RadialGradient(
+                    colors: [Color(hex: "#FAF8F4"), StyleTheme.specimenMat, Color(hex: "#E8E2D7")],
+                    center: .center,
+                    startRadius: 10,
+                    endRadius: 95
+                )
 
                 ForEach(editorial.pieces.prefix(4)) { piece in
                     FlatLayGarmentView(
