@@ -2,8 +2,8 @@
 //  StyleModels.swift
 //  StyleSpinner
 //
-//  Data models, Warm Linen & Mid-Vibrant Lookbook color theme, built-in presets,
-//  and Indyx-inspired flat-lay editorial lookbook models.
+//  Data models, Warm Linen editorial theme & Atelier Dial palette, built-in presets,
+//  and Indyx-inspired flat-lay studio cutout models.
 //
 
 import SwiftUI
@@ -26,7 +26,7 @@ extension Color {
     }
 }
 
-/// The three built-in fashion decision categories shown in the top segmented switcher.
+/// The three built-in fashion decision categories shown in the top editorial switcher.
 enum StyleCategory: String, CaseIterable, Identifiable, Codable {
     case dailyOutfit = "Daily Outfit"
     case vibe = "Vibe"
@@ -34,7 +34,7 @@ enum StyleCategory: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
-    /// Default SF Symbol shown on the Today's Pick card for each category.
+    /// Default SF Symbol shown on the Today's Pick spread for each category.
     var symbolName: String {
         switch self {
         case .dailyOutfit:
@@ -47,7 +47,7 @@ enum StyleCategory: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-/// A single option slice on the spinning wheel and row in the Customize Options list.
+/// A single option slice on the spinning dial and row in the Customize Options list.
 struct StyleOption: Identifiable, Codable, Equatable {
     let id: UUID
     var title: String
@@ -72,7 +72,7 @@ struct StyleOption: Identifiable, Codable, Equatable {
 
 // MARK: - Indyx-Inspired Flat-Lay Collage Models
 
-/// Garment cutout silhouettes rendered on the flat-lay collage board.
+/// Studio garment cutout assets bundled in Assets.xcassets.
 enum GarmentSilhouette: String, Codable, CaseIterable {
     case blazer
     case knitSweater
@@ -85,6 +85,62 @@ enum GarmentSilhouette: String, Codable, CaseIterable {
     case sneakers
     case toteBag
     case sunglasses
+
+    /// Asset catalog image name for crisp transparent flat-lay photography.
+    var assetName: String {
+        switch self {
+        case .blazer:
+            return "garment_blazer"
+        case .knitSweater:
+            return "garment_knit"
+        case .buttonShirt:
+            return "garment_shirt"
+        case .tee:
+            return "garment_tee"
+        case .trousers:
+            return "garment_trousers"
+        case .denim:
+            return "garment_denim"
+        case .skirt:
+            return "garment_skirt"
+        case .loafers:
+            return "garment_loafers"
+        case .sneakers:
+            return "garment_sneakers"
+        case .toteBag:
+            return "garment_tote"
+        case .sunglasses:
+            return "garment_sunglasses"
+        }
+    }
+
+    /// Editorial display dimensions tuned to prevent label collisions on the collage board.
+    var frameSize: CGSize {
+        switch self {
+        case .blazer:
+            return CGSize(width: 86, height: 96)
+        case .knitSweater:
+            return CGSize(width: 88, height: 90)
+        case .buttonShirt:
+            return CGSize(width: 82, height: 96)
+        case .tee:
+            return CGSize(width: 84, height: 74)
+        case .trousers:
+            return CGSize(width: 66, height: 98)
+        case .denim:
+            return CGSize(width: 58, height: 98)
+        case .skirt:
+            return CGSize(width: 72, height: 94)
+        case .loafers:
+            return CGSize(width: 56, height: 70)
+        case .sneakers:
+            return CGSize(width: 62, height: 72)
+        case .toteBag:
+            return CGSize(width: 62, height: 76)
+        case .sunglasses:
+            return CGSize(width: 50, height: 46)
+        }
+    }
 }
 
 /// A single cutout piece on an Indyx-style flat-lay outfit board.
@@ -98,6 +154,73 @@ struct FlatLayPiece: Identifiable, Equatable {
     let yRatio: CGFloat
     let rotationDegrees: Double
     let scale: CGFloat
+    let customImageFileName: String?
+
+    init(
+        id: String,
+        silhouette: GarmentSilhouette,
+        label: String,
+        colorHex: String,
+        accentHex: String,
+        xRatio: CGFloat,
+        yRatio: CGFloat,
+        rotationDegrees: Double,
+        scale: CGFloat,
+        customImageFileName: String? = nil
+    ) {
+        self.id = id
+        self.silhouette = silhouette
+        self.label = label
+        self.colorHex = colorHex
+        self.accentHex = accentHex
+        self.xRatio = xRatio
+        self.yRatio = yRatio
+        self.rotationDegrees = rotationDegrees
+        self.scale = scale
+        self.customImageFileName = customImageFileName
+    }
+}
+
+/// A user-imported wardrobe photo with background lifted via Apple Vision.
+struct ClosetPhotoPiece: Identifiable, Codable, Equatable {
+    let id: UUID
+    var label: String
+    let fileName: String
+    let createdAt: Date
+
+    init(
+        id: UUID = UUID(),
+        label: String,
+        fileName: String,
+        createdAt: Date = .now
+    ) {
+        self.id = id
+        self.label = label
+        self.fileName = fileName
+        self.createdAt = createdAt
+    }
+
+    func asFlatLayPiece(index: Int) -> FlatLayPiece {
+        let positions: [(CGFloat, CGFloat, Double)] = [
+            (0.49, 0.50, -4),
+            (0.32, 0.58, 5),
+            (0.68, 0.62, -6),
+            (0.46, 0.34, 4)
+        ]
+        let slot = positions[index % positions.count]
+        return FlatLayPiece(
+            id: "closet-\(id.uuidString)",
+            silhouette: .blazer,
+            label: label,
+            colorHex: "#EFE8DD",
+            accentHex: "#1F2436",
+            xRatio: slot.0,
+            yRatio: slot.1,
+            rotationDegrees: slot.2,
+            scale: 1.0,
+            customImageFileName: fileName
+        )
+    }
 }
 
 /// Complete editorial board configuration: flat-lay pieces, swatch palette, and stylist note.
@@ -111,113 +234,113 @@ struct EditorialLookBoard: Equatable {
 
         if key.contains("casual chic") {
             return EditorialLookBoard(
-                stylistNote: "Pair a relaxed linen blazer over a crisp tee, then anchor with tailored trousers and leather loafers.",
+                stylistNote: "Pair a relaxed linen blazer over crisp shirting, then anchor with pleated trousers and espresso loafers.",
                 swatches: ["#1F2436", "#FBF5EC", "#C48A69"],
                 pieces: [
-                    FlatLayPiece(id: "blazer", silhouette: .blazer, label: "Linen Blazer", colorHex: "#C48A69", accentHex: "#EFE8DD", xRatio: 0.28, yRatio: 0.30, rotationDegrees: -6, scale: 1.05),
-                    FlatLayPiece(id: "trousers", silhouette: .trousers, label: "Pleated Trouser", colorHex: "#1F2436", accentHex: "#6E6862", xRatio: 0.66, yRatio: 0.42, rotationDegrees: 5, scale: 1.04),
-                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Leather Tote", colorHex: "#3E6FE3", accentHex: "#FBF5EC", xRatio: 0.25, yRatio: 0.74, rotationDegrees: -8, scale: 0.88),
-                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Penny Loafers", colorHex: "#1F2436", accentHex: "#F3A832", xRatio: 0.68, yRatio: 0.80, rotationDegrees: 7, scale: 0.88),
-                    FlatLayPiece(id: "glasses", silhouette: .sunglasses, label: "Tortoise Frames", colorHex: "#E0533C", accentHex: "#F3A832", xRatio: 0.50, yRatio: 0.16, rotationDegrees: -4, scale: 0.78)
+                    FlatLayPiece(id: "blazer", silhouette: .blazer, label: "Linen Blazer", colorHex: "#C48A69", accentHex: "#EFE8DD", xRatio: 0.25, yRatio: 0.34, rotationDegrees: -4, scale: 1.0),
+                    FlatLayPiece(id: "trousers", silhouette: .trousers, label: "Pleated Trouser", colorHex: "#1F2436", accentHex: "#6E6862", xRatio: 0.74, yRatio: 0.36, rotationDegrees: 4, scale: 1.0),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Leather Tote", colorHex: "#C48A69", accentHex: "#FBF5EC", xRatio: 0.25, yRatio: 0.77, rotationDegrees: -5, scale: 0.94),
+                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Penny Loafers", colorHex: "#3D2B24", accentHex: "#F3A832", xRatio: 0.73, yRatio: 0.79, rotationDegrees: 5, scale: 0.92),
+                    FlatLayPiece(id: "glasses", silhouette: .sunglasses, label: "Tortoise Frames", colorHex: "#3D2B24", accentHex: "#C48A69", xRatio: 0.50, yRatio: 0.20, rotationDegrees: -3, scale: 0.90)
                 ]
             )
         } else if key.contains("cozy knit") || key.contains("cozy creative") {
             return EditorialLookBoard(
-                stylistNote: "Lean into lofty textures—let a soft ribbed knit drape effortlessly over straight vintage denim.",
-                swatches: ["#E0533C", "#EFE8DD", "#3E6FE3"],
+                stylistNote: "Lean into lofty textures—let a ribbed cream knit drape effortlessly over straight vintage denim.",
+                swatches: ["#EFE8DD", "#3E6FE3", "#C48A69"],
                 pieces: [
-                    FlatLayPiece(id: "knit", silhouette: .knitSweater, label: "Ribbed Crewneck", colorHex: "#E0533C", accentHex: "#FBF5EC", xRatio: 0.30, yRatio: 0.30, rotationDegrees: -5, scale: 1.05),
-                    FlatLayPiece(id: "denim", silhouette: .denim, label: "Straight Denim", colorHex: "#3E6FE3", accentHex: "#EFE8DD", xRatio: 0.66, yRatio: 0.44, rotationDegrees: 6, scale: 1.02),
-                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Canvas Carryall", colorHex: "#EFE8DD", accentHex: "#1F2436", xRatio: 0.26, yRatio: 0.74, rotationDegrees: 5, scale: 0.88),
-                    FlatLayPiece(id: "shoes", silhouette: .sneakers, label: "Suede Trainers", colorHex: "#4EA374", accentHex: "#FFFFFF", xRatio: 0.67, yRatio: 0.82, rotationDegrees: -7, scale: 0.88)
+                    FlatLayPiece(id: "knit", silhouette: .knitSweater, label: "Ribbed Crewneck", colorHex: "#EFE8DD", accentHex: "#6E6862", xRatio: 0.27, yRatio: 0.34, rotationDegrees: -4, scale: 1.0),
+                    FlatLayPiece(id: "denim", silhouette: .denim, label: "Straight Denim", colorHex: "#3E6FE3", accentHex: "#EFE8DD", xRatio: 0.73, yRatio: 0.36, rotationDegrees: 4, scale: 1.0),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Cognac Carryall", colorHex: "#C48A69", accentHex: "#1F2436", xRatio: 0.26, yRatio: 0.77, rotationDegrees: 4, scale: 0.94),
+                    FlatLayPiece(id: "shoes", silhouette: .sneakers, label: "Suede Trainers", colorHex: "#EFE8DD", accentHex: "#C48A69", xRatio: 0.73, yRatio: 0.79, rotationDegrees: -5, scale: 0.94)
                 ]
             )
         } else if key.contains("black") || key.contains("monochrome") {
             return EditorialLookBoard(
-                stylistNote: "Monochrome looks richest when you mix matte cotton, crisp poplin, and polished dark leather.",
+                stylistNote: "Monochrome looks richest when you mix crisp poplin, tailored wool trousers, and dark leather.",
                 swatches: ["#1F2436", "#6E6862", "#FFFFFF"],
                 pieces: [
-                    FlatLayPiece(id: "blazer", silhouette: .blazer, label: "Tailored Wool Coat", colorHex: "#1F2436", accentHex: "#6E6862", xRatio: 0.29, yRatio: 0.30, rotationDegrees: -4, scale: 1.05),
-                    FlatLayPiece(id: "trousers", silhouette: .trousers, label: "Wide-Leg Wool", colorHex: "#2B3042", accentHex: "#EFE8DD", xRatio: 0.67, yRatio: 0.42, rotationDegrees: 4, scale: 1.05),
-                    FlatLayPiece(id: "glasses", silhouette: .sunglasses, label: "Slim Noir Shades", colorHex: "#1F2436", accentHex: "#FFFFFF", xRatio: 0.51, yRatio: 0.16, rotationDegrees: 6, scale: 0.80),
-                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Minimal Loafers", colorHex: "#1F2436", accentHex: "#EFE8DD", xRatio: 0.66, yRatio: 0.81, rotationDegrees: -6, scale: 0.88),
-                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Structured Bag", colorHex: "#1F2436", accentHex: "#F3A832", xRatio: 0.27, yRatio: 0.74, rotationDegrees: -6, scale: 0.86)
+                    FlatLayPiece(id: "shirt", silhouette: .buttonShirt, label: "Crisp Poplin", colorHex: "#FFFFFF", accentHex: "#EFE8DD", xRatio: 0.26, yRatio: 0.34, rotationDegrees: -4, scale: 1.0),
+                    FlatLayPiece(id: "trousers", silhouette: .trousers, label: "Tailored Wool", colorHex: "#1F2436", accentHex: "#6E6862", xRatio: 0.74, yRatio: 0.36, rotationDegrees: 4, scale: 1.0),
+                    FlatLayPiece(id: "glasses", silhouette: .sunglasses, label: "Noir Acetate", colorHex: "#1F2436", accentHex: "#FFFFFF", xRatio: 0.50, yRatio: 0.20, rotationDegrees: 4, scale: 0.90),
+                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Minimal Loafers", colorHex: "#1F2436", accentHex: "#EFE8DD", xRatio: 0.73, yRatio: 0.79, rotationDegrees: -4, scale: 0.92),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Structured Tote", colorHex: "#3D2B24", accentHex: "#EFE8DD", xRatio: 0.26, yRatio: 0.77, rotationDegrees: -5, scale: 0.92)
                 ]
             )
         } else if key.contains("denim") || key.contains("vintage") || key.contains("90s") {
             return EditorialLookBoard(
-                stylistNote: "Keep the wash authentic and high-rise—balance retro denim with a tucked tee and crisp sneakers.",
-                swatches: ["#3E6FE3", "#FFFFFF", "#F3A832"],
+                stylistNote: "Keep the wash authentic and high-rise—balance vintage denim with a boxy white tee and suede trainers.",
+                swatches: ["#3E6FE3", "#FFFFFF", "#C48A69"],
                 pieces: [
-                    FlatLayPiece(id: "tee", silhouette: .tee, label: "Boxy White Tee", colorHex: "#FFFFFF", accentHex: "#1F2436", xRatio: 0.28, yRatio: 0.28, rotationDegrees: -7, scale: 1.0),
-                    FlatLayPiece(id: "denim", silhouette: .denim, label: "90s Straight Jean", colorHex: "#3E6FE3", accentHex: "#F3A832", xRatio: 0.66, yRatio: 0.42, rotationDegrees: 5, scale: 1.06),
-                    FlatLayPiece(id: "shoes", silhouette: .sneakers, label: "Retro Low-Tops", colorHex: "#E0533C", accentHex: "#FFFFFF", xRatio: 0.66, yRatio: 0.81, rotationDegrees: -5, scale: 0.90),
-                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Shoulder Bag", colorHex: "#F3A832", accentHex: "#1F2436", xRatio: 0.27, yRatio: 0.73, rotationDegrees: 7, scale: 0.85),
-                    FlatLayPiece(id: "glasses", silhouette: .sunglasses, label: "90s Oval Frames", colorHex: "#1F2436", accentHex: "#F293A2", xRatio: 0.50, yRatio: 0.16, rotationDegrees: -3, scale: 0.78)
+                    FlatLayPiece(id: "tee", silhouette: .tee, label: "Boxy White Tee", colorHex: "#FFFFFF", accentHex: "#1F2436", xRatio: 0.26, yRatio: 0.33, rotationDegrees: -5, scale: 1.0),
+                    FlatLayPiece(id: "denim", silhouette: .denim, label: "90s Straight Jean", colorHex: "#3E6FE3", accentHex: "#EFE8DD", xRatio: 0.73, yRatio: 0.36, rotationDegrees: 4, scale: 1.0),
+                    FlatLayPiece(id: "shoes", silhouette: .sneakers, label: "Gum-Sole Trainers", colorHex: "#EFE8DD", accentHex: "#C48A69", xRatio: 0.73, yRatio: 0.79, rotationDegrees: -5, scale: 0.94),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Leather Tote", colorHex: "#C48A69", accentHex: "#1F2436", xRatio: 0.26, yRatio: 0.77, rotationDegrees: 5, scale: 0.92),
+                    FlatLayPiece(id: "glasses", silhouette: .sunglasses, label: "90s Oval Frames", colorHex: "#3D2B24", accentHex: "#C48A69", xRatio: 0.50, yRatio: 0.20, rotationDegrees: -3, scale: 0.88)
                 ]
             )
         } else if key.contains("pastel") || key.contains("blush") || key.contains("clean") {
             return EditorialLookBoard(
-                stylistNote: "Soft tonal layering feels airy and intentional—finish with delicate neutral leather accessories.",
-                swatches: ["#F293A2", "#EFE8DD", "#4EA374"],
+                stylistNote: "Soft tonal layering feels airy and intentional—finish with champagne silk and neutral leather.",
+                swatches: ["#EED5C8", "#FFFFFF", "#3D2B24"],
                 pieces: [
-                    FlatLayPiece(id: "shirt", silhouette: .buttonShirt, label: "Poplin Shirt", colorHex: "#F293A2", accentHex: "#FFFFFF", xRatio: 0.29, yRatio: 0.29, rotationDegrees: -5, scale: 1.02),
-                    FlatLayPiece(id: "skirt", silhouette: .skirt, label: "Bias Midi Skirt", colorHex: "#EFE8DD", accentHex: "#6E6862", xRatio: 0.67, yRatio: 0.43, rotationDegrees: 6, scale: 1.03),
-                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Soft Mini Tote", colorHex: "#FFFFFF", accentHex: "#F293A2", xRatio: 0.26, yRatio: 0.74, rotationDegrees: -6, scale: 0.86),
-                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Cream Flats", colorHex: "#F3EFE8", accentHex: "#1F2436", xRatio: 0.66, yRatio: 0.81, rotationDegrees: 6, scale: 0.86)
+                    FlatLayPiece(id: "shirt", silhouette: .buttonShirt, label: "Poplin Shirt", colorHex: "#FFFFFF", accentHex: "#EFE8DD", xRatio: 0.27, yRatio: 0.34, rotationDegrees: -4, scale: 1.0),
+                    FlatLayPiece(id: "skirt", silhouette: .skirt, label: "Silk Bias Skirt", colorHex: "#EED5C8", accentHex: "#6E6862", xRatio: 0.73, yRatio: 0.36, rotationDegrees: 4, scale: 1.0),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Leather Carryall", colorHex: "#C48A69", accentHex: "#FFFFFF", xRatio: 0.26, yRatio: 0.77, rotationDegrees: -5, scale: 0.92),
+                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Espresso Loafers", colorHex: "#3D2B24", accentHex: "#EFE8DD", xRatio: 0.73, yRatio: 0.79, rotationDegrees: 4, scale: 0.92)
                 ]
             )
         } else if key.contains("street") {
             return EditorialLookBoard(
-                stylistNote: "Play with oversized volume up top and wide-leg proportion below, grounded by bold sneakers.",
-                swatches: ["#1F2436", "#4EA374", "#E0533C"],
+                stylistNote: "Play with boxy proportion up top and relaxed tailored trousers below, grounded by retro suede trainers.",
+                swatches: ["#1F2436", "#FFFFFF", "#C48A69"],
                 pieces: [
-                    FlatLayPiece(id: "knit", silhouette: .knitSweater, label: "Heavyweight Hoodie", colorHex: "#4EA374", accentHex: "#1F2436", xRatio: 0.29, yRatio: 0.30, rotationDegrees: -6, scale: 1.05),
-                    FlatLayPiece(id: "trousers", silhouette: .trousers, label: "Parachute Pant", colorHex: "#1F2436", accentHex: "#EFE8DD", xRatio: 0.66, yRatio: 0.43, rotationDegrees: 5, scale: 1.04),
-                    FlatLayPiece(id: "shoes", silhouette: .sneakers, label: "Statement Runners", colorHex: "#E0533C", accentHex: "#FFFFFF", xRatio: 0.66, yRatio: 0.81, rotationDegrees: -8, scale: 0.92),
-                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Crossbody Tote", colorHex: "#F3A832", accentHex: "#1F2436", xRatio: 0.27, yRatio: 0.74, rotationDegrees: 6, scale: 0.86)
+                    FlatLayPiece(id: "tee", silhouette: .tee, label: "Heavyweight Tee", colorHex: "#FFFFFF", accentHex: "#1F2436", xRatio: 0.26, yRatio: 0.34, rotationDegrees: -5, scale: 1.0),
+                    FlatLayPiece(id: "trousers", silhouette: .trousers, label: "Wide-Leg Trouser", colorHex: "#1F2436", accentHex: "#EFE8DD", xRatio: 0.74, yRatio: 0.36, rotationDegrees: 4, scale: 1.0),
+                    FlatLayPiece(id: "shoes", silhouette: .sneakers, label: "Retro Trainers", colorHex: "#EFE8DD", accentHex: "#C48A69", xRatio: 0.72, yRatio: 0.79, rotationDegrees: -6, scale: 0.94),
+                    FlatLayPiece(id: "glasses", silhouette: .sunglasses, label: "Oval Frames", colorHex: "#3D2B24", accentHex: "#1F2436", xRatio: 0.49, yRatio: 0.20, rotationDegrees: 4, scale: 0.88)
                 ]
             )
         } else if key.contains("parisian") || key.contains("luxury") || key.contains("cream") || key.contains("camel") {
             return EditorialLookBoard(
-                stylistNote: "Effortless Left Bank tailoring: half-tuck crisp shirting into warm neutrals and skip overt logos.",
-                swatches: ["#F3A832", "#FBF5EC", "#1F2436"],
+                stylistNote: "Effortless Left Bank tailoring: half-tuck crisp ivory shirting under camel linen and polished loafers.",
+                swatches: ["#C48A69", "#FBF5EC", "#1F2436"],
                 pieces: [
-                    FlatLayPiece(id: "shirt", silhouette: .buttonShirt, label: "Silk Button-Down", colorHex: "#FFFFFF", accentHex: "#EFE8DD", xRatio: 0.28, yRatio: 0.29, rotationDegrees: -5, scale: 1.02),
-                    FlatLayPiece(id: "trousers", silhouette: .trousers, label: "Camel Tailored Pant", colorHex: "#F3A832", accentHex: "#6E6862", xRatio: 0.67, yRatio: 0.43, rotationDegrees: 5, scale: 1.04),
-                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Cognac Shoulder", colorHex: "#E0533C", accentHex: "#FBF5EC", xRatio: 0.27, yRatio: 0.74, rotationDegrees: -7, scale: 0.86),
-                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Espresso Loafer", colorHex: "#1F2436", accentHex: "#F3A832", xRatio: 0.67, yRatio: 0.81, rotationDegrees: 6, scale: 0.88),
-                    FlatLayPiece(id: "glasses", silhouette: .sunglasses, label: "Acetate Frames", colorHex: "#1F2436", accentHex: "#F3A832", xRatio: 0.50, yRatio: 0.16, rotationDegrees: -3, scale: 0.78)
+                    FlatLayPiece(id: "blazer", silhouette: .blazer, label: "Camel Linen Coat", colorHex: "#C48A69", accentHex: "#EFE8DD", xRatio: 0.25, yRatio: 0.34, rotationDegrees: -4, scale: 1.0),
+                    FlatLayPiece(id: "shirt", silhouette: .buttonShirt, label: "Ivory Poplin", colorHex: "#FFFFFF", accentHex: "#EFE8DD", xRatio: 0.73, yRatio: 0.35, rotationDegrees: 4, scale: 0.98),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Cognac Tote", colorHex: "#C48A69", accentHex: "#FBF5EC", xRatio: 0.26, yRatio: 0.77, rotationDegrees: -5, scale: 0.92),
+                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Espresso Loafer", colorHex: "#3D2B24", accentHex: "#C48A69", xRatio: 0.73, yRatio: 0.79, rotationDegrees: 5, scale: 0.92),
+                    FlatLayPiece(id: "glasses", silhouette: .sunglasses, label: "Tortoise Frames", colorHex: "#3D2B24", accentHex: "#C48A69", xRatio: 0.50, yRatio: 0.20, rotationDegrees: -3, scale: 0.88)
                 ]
             )
         } else if key.contains("sage") || key.contains("terracotta") || key.contains("linen") {
             return EditorialLookBoard(
-                stylistNote: "Earthy organic tones shine in breathable weaves—repeat your accent shade in the bag or shoe.",
+                stylistNote: "Sunlit organic tones shine in breathable linen—echo terracotta leather in your everyday tote.",
                 swatches: ["#4EA374", "#E0533C", "#FBF5EC"],
                 pieces: [
-                    FlatLayPiece(id: "shirt", silhouette: .buttonShirt, label: "Linen Overshirt", colorHex: "#4EA374", accentHex: "#FBF5EC", xRatio: 0.29, yRatio: 0.29, rotationDegrees: -6, scale: 1.03),
-                    FlatLayPiece(id: "trousers", silhouette: .trousers, label: "Ecru Relaxed Pant", colorHex: "#EFE8DD", accentHex: "#6E6862", xRatio: 0.67, yRatio: 0.43, rotationDegrees: 5, scale: 1.04),
-                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Terracotta Tote", colorHex: "#E0533C", accentHex: "#FBF5EC", xRatio: 0.27, yRatio: 0.74, rotationDegrees: -5, scale: 0.88),
-                    FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Woven Mules", colorHex: "#F3A832", accentHex: "#1F2436", xRatio: 0.67, yRatio: 0.81, rotationDegrees: 7, scale: 0.86)
+                    FlatLayPiece(id: "shirt", silhouette: .buttonShirt, label: "Linen Button-Down", colorHex: "#FFFFFF", accentHex: "#FBF5EC", xRatio: 0.26, yRatio: 0.34, rotationDegrees: -4, scale: 1.0),
+                    FlatLayPiece(id: "skirt", silhouette: .skirt, label: "Satin Midi Skirt", colorHex: "#EED5C8", accentHex: "#6E6862", xRatio: 0.73, yRatio: 0.36, rotationDegrees: 4, scale: 1.0),
+                    FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Terracotta Tote", colorHex: "#C48A69", accentHex: "#FBF5EC", xRatio: 0.26, yRatio: 0.77, rotationDegrees: -4, scale: 0.92),
+                    FlatLayPiece(id: "shoes", silhouette: .sneakers, label: "Cream Trainers", colorHex: "#EFE8DD", accentHex: "#C48A69", xRatio: 0.73, yRatio: 0.79, rotationDegrees: 5, scale: 0.92)
                 ]
             )
         }
 
         // Dynamic editorial collage for custom user-added options
-        let palette = ["#E0533C", "#3E6FE3", "#4EA374", "#F3A832", "#F293A2"]
+        let palette = ["#C48A69", "#3E6FE3", "#4EA374", "#1F2436", "#EED5C8"]
         let seed = abs(option.title.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) })
         let topHex = palette[seed % palette.count]
         let bottomHex = category == .colorPalette ? palette[(seed + 1) % palette.count] : "#1F2436"
         let accentHex = palette[(seed + 2) % palette.count]
 
         return EditorialLookBoard(
-            stylistNote: "Anchor your silhouette around \(option.title), balancing structure with one bold accent piece.",
+            stylistNote: "Anchor your silhouette around \(option.title), balancing structure with crisp studio staples.",
             swatches: [topHex, bottomHex, accentHex],
             pieces: [
-                FlatLayPiece(id: "top", silhouette: .blazer, label: option.title, colorHex: topHex, accentHex: "#FFFFFF", xRatio: 0.29, yRatio: 0.30, rotationDegrees: -5, scale: 1.02),
-                FlatLayPiece(id: "bottom", silhouette: .trousers, label: "Tailored Bottom", colorHex: bottomHex, accentHex: "#EFE8DD", xRatio: 0.67, yRatio: 0.43, rotationDegrees: 5, scale: 1.04),
-                FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Everyday Tote", colorHex: accentHex, accentHex: "#FFFFFF", xRatio: 0.27, yRatio: 0.74, rotationDegrees: -6, scale: 0.86),
-                FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Editorial Shoes", colorHex: "#1F2436", accentHex: "#EFE8DD", xRatio: 0.67, yRatio: 0.81, rotationDegrees: 6, scale: 0.88)
+                FlatLayPiece(id: "top", silhouette: .blazer, label: option.title, colorHex: topHex, accentHex: "#FFFFFF", xRatio: 0.26, yRatio: 0.34, rotationDegrees: -4, scale: 1.0),
+                FlatLayPiece(id: "bottom", silhouette: .trousers, label: "Tailored Bottom", colorHex: bottomHex, accentHex: "#EFE8DD", xRatio: 0.74, yRatio: 0.36, rotationDegrees: 4, scale: 1.0),
+                FlatLayPiece(id: "bag", silhouette: .toteBag, label: "Everyday Tote", colorHex: accentHex, accentHex: "#FFFFFF", xRatio: 0.26, yRatio: 0.77, rotationDegrees: -5, scale: 0.92),
+                FlatLayPiece(id: "shoes", silhouette: .loafers, label: "Editorial Loafers", colorHex: "#3D2B24", accentHex: "#EFE8DD", xRatio: 0.73, yRatio: 0.79, rotationDegrees: 5, scale: 0.92)
             ]
         )
     }
@@ -259,25 +382,25 @@ struct LoggedDayLook: Codable, Equatable {
     let primaryHex: String
 }
 
-/// Warm Linen & Mid-Vibrant Lookbook theme tokens and wheel slice palette.
+/// Warm Linen & Couture Atelier Dial theme tokens.
 enum StyleTheme {
-    // Warm Linen main screen background (#FBF5EC)
+    /// Warm Linen main screen background (#FBF5EC)
     static let background = Color(hex: "#FBF5EC")
-    // Crisp White elevated card & container surface (#FFFFFF)
+    /// Crisp White elevated card & container surface (#FFFFFF)
     static let cardBackground = Color(hex: "#FFFFFF")
-    // Warm Sand segmented pill & input container surface (#EFE8DD)
+    /// Warm Sand segmented pill & input container surface (#EFE8DD)
     static let subtleSurface = Color(hex: "#EFE8DD")
-    // Soft Linen-Sand tag background (#F3EFE8)
+    /// Soft Linen-Sand tag background (#F3EFE8)
     static let tagBackground = Color(hex: "#F3EFE8")
-    // Warm subtle hairline border (#EFE8DD)
-    static let border = Color(hex: "#EFE8DD")
-    // Deep Ink Navy primary text, active pill & active checkmarks (#1F2436)
+    /// Warm subtle hairline border (#E5DDD0)
+    static let border = Color(hex: "#E5DDD0")
+    /// Deep Ink Navy primary text, active pill & active checkmarks (#1F2436)
     static let primaryText = Color(hex: "#1F2436")
-    // Warm Slate secondary text & subtitles (#6E6862)
+    /// Warm Slate secondary text & subtitles (#6E6862)
     static let secondaryText = Color(hex: "#6E6862")
-    // Warm Terracotta Red accent & top pointer fill (#E0533C)
+    /// Warm Terracotta Red accent & top needle pointer fill (#E0533C)
     static let accentTerracotta = Color(hex: "#E0533C")
-    // Fresh Pistachio Green add (+) action button fill (#4EA374)
+    /// Fresh Pistachio Green add (+) action button fill (#4EA374)
     static let addButtonGreen = Color(hex: "#4EA374")
 
     /// Wheel slice fill and contrasting label text pair.
@@ -286,44 +409,50 @@ enum StyleTheme {
         let text: Color
     }
 
-    static let slicePalette: [SliceAppearance] = [
-        // 1. Warm Terracotta Red (#E0533C) with #FFFFFF label text
-        SliceAppearance(
-            fill: Color(hex: "#E0533C"),
-            text: Color(hex: "#FFFFFF")
-        ),
-        // 2. French Cobalt Blue (#3E6FE3) with #FFFFFF label text
-        SliceAppearance(
-            fill: Color(hex: "#3E6FE3"),
-            text: Color(hex: "#FFFFFF")
-        ),
-        // 3. Sunlit Marigold (#F3A832) with #1F2436 label text
-        SliceAppearance(
-            fill: Color(hex: "#F3A832"),
-            text: Color(hex: "#1F2436")
-        ),
-        // 4. Fresh Pistachio Green (#4EA374) with #1F2436 label text
-        SliceAppearance(
-            fill: Color(hex: "#4EA374"),
-            text: Color(hex: "#1F2436")
-        ),
-        // 5. Warm Rose Blush (#F293A2) with #1F2436 label text
-        SliceAppearance(
-            fill: Color(hex: "#F293A2"),
-            text: Color(hex: "#1F2436")
-        ),
-        // 6. Deep Ink Navy (#1F2436) with #FFFFFF label text
-        SliceAppearance(
-            fill: Color(hex: "#1F2436"),
-            text: Color(hex: "#FFFFFF")
-        )
+    /// Couture Atelier Dial palette: serene tonal ivory, parchment, sand, and stone segments.
+    static let atelierPalette: [SliceAppearance] = [
+        SliceAppearance(fill: Color(hex: "#FFFFFF"), text: primaryText),
+        SliceAppearance(fill: Color(hex: "#F3ECE1"), text: primaryText),
+        SliceAppearance(fill: Color(hex: "#EAE0D0"), text: primaryText),
+        SliceAppearance(fill: Color(hex: "#F8F3EA"), text: primaryText),
+        SliceAppearance(fill: Color(hex: "#EDE5D8"), text: primaryText),
+        SliceAppearance(fill: Color(hex: "#E4EAE4"), text: primaryText)
     ]
 
-    /// Returns a curated appearance for slice index `index` while avoiding adjacent color clashes.
+    /// Editorial swatch palette used for Customize Options dot accents.
+    static let slicePalette: [SliceAppearance] = [
+        SliceAppearance(fill: Color(hex: "#E0533C"), text: Color(hex: "#FFFFFF")),
+        SliceAppearance(fill: Color(hex: "#1F2436"), text: Color(hex: "#FFFFFF")),
+        SliceAppearance(fill: Color(hex: "#C48A69"), text: Color(hex: "#FFFFFF")),
+        SliceAppearance(fill: Color(hex: "#4EA374"), text: Color(hex: "#FFFFFF")),
+        SliceAppearance(fill: Color(hex: "#8E7B70"), text: Color(hex: "#FFFFFF")),
+        SliceAppearance(fill: Color(hex: "#3E6FE3"), text: Color(hex: "#FFFFFF"))
+    ]
+
+    /// Returns a subtle luxury dial slice color while avoiding adjacent duplicates.
+    static func atelierSliceAppearance(
+        at index: Int,
+        totalCount: Int,
+        isHighlighted: Bool = false
+    ) -> SliceAppearance {
+        if isHighlighted {
+            return SliceAppearance(
+                fill: Color(hex: "#FBE9E3"),
+                text: accentTerracotta
+            )
+        }
+        let paletteCount = atelierPalette.count
+        var colorIndex = index % paletteCount
+        if totalCount > 1 && index == totalCount - 1 && colorIndex == 0 {
+            colorIndex = 1
+        }
+        return atelierPalette[colorIndex]
+    }
+
+    /// Returns an editorial swatch color for list dot indicators.
     static func sliceAppearance(at index: Int, totalCount: Int) -> SliceAppearance {
         let paletteCount = slicePalette.count
         var colorIndex = index % paletteCount
-        // Prevent the last slice from sharing the same color as slice 0 when totalCount wraps.
         if totalCount > 1 && index == totalCount - 1 && colorIndex == 0 {
             colorIndex = 1
         }

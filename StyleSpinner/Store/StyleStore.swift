@@ -2,8 +2,8 @@
 //  StyleStore.swift
 //  StyleSpinner
 //
-//  Manages categories, wheel spin physics/math, haptics, custom option editing,
-//  Indyx-inspired Lookbook boards, weekly outfit calendar logging, and UserDefaults persistence.
+//  Manages categories, Atelier Dial spin physics/math, haptics, modal option editing,
+//  Indyx-inspired Lookbook boards, real wardrobe cutout imports, and Outfit Calendar logging.
 //
 
 import Foundation
@@ -22,10 +22,14 @@ final class StyleStore {
     var currentPickByCategory: [StyleCategory: StyleOption] = [:]
     var guardrailMessage: String?
 
-    // Indyx-Inspired Lookbook & Outfit Calendar State
+    // Modal Sheets & Indyx-Inspired Lookbook / Closet State
     var savedBoards: [SavedLookBoard] = []
     var loggedDays: [String: LoggedDayLook] = [:]
+    var closetPieces: [ClosetPhotoPiece] = []
+    var pinnedPiecesByLookKey: [String: [ClosetPhotoPiece]] = [:]
     var showLookbookSheet: Bool = false
+    var showCustomizeSheet: Bool = false
+    var isImportingPhoto: Bool = false
 
     // MARK: - Constants & Persistence
 
@@ -33,21 +37,28 @@ final class StyleStore {
     static let spinDuration: TimeInterval = 3.5
 
     private let userDefaults: UserDefaults
+    private let closetDirectoryURL: URL
     private let storageKey = "StyleSpinner.optionsByCategory.v1"
     private let savedBoardsKey = "StyleSpinner.savedBoards.v1"
     private let loggedDaysKey = "StyleSpinner.loggedDays.v1"
+    private let closetPiecesKey = "StyleSpinner.closetPieces.v1"
+    private let pinnedPiecesKey = "StyleSpinner.pinnedPieces.v1"
 
     private var spinTask: Task<Void, Never>?
     private var guardrailTask: Task<Void, Never>?
     private var lastManualBucket: Int = 0
+    private var imageCache: [String: UIImage] = [:]
 
     // MARK: - Init
 
-    init(userDefaults: UserDefaults = .standard) {
+    init(userDefaults: UserDefaults = .standard, closetDirectoryURL: URL? = nil) {
         self.userDefaults = userDefaults
+        self.closetDirectoryURL = closetDirectoryURL ?? Self.defaultClosetDirectoryURL()
         self.optionsByCategory = Self.loadOptions(from: userDefaults, key: "StyleSpinner.optionsByCategory.v1")
         self.savedBoards = Self.loadJSON(from: userDefaults, key: "StyleSpinner.savedBoards.v1", defaultValue: [])
         self.loggedDays = Self.loadJSON(from: userDefaults, key: "StyleSpinner.loggedDays.v1", defaultValue: [:])
+        self.closetPieces = Self.loadJSON(from: userDefaults, key: "StyleSpinner.closetPieces.v1", defaultValue: [])
+        self.pinnedPiecesByLookKey = Self.loadJSON(from: userDefaults, key: "StyleSpinner.pinnedPieces.v1", defaultValue: [:])
     }
 
     // MARK: - Derived Properties
@@ -57,7 +68,7 @@ final class StyleStore {
         optionsByCategory[selectedCategory] ?? []
     }
 
-    /// Only the enabled options currently shown on the spinning wheel.
+    /// Only the enabled options currently shown on the Atelier Dial.
     var activeOptions: [StyleOption] {
         currentOptions.filter(\.isEnabled)
     }
@@ -67,10 +78,16 @@ final class StyleStore {
         currentPickByCategory[selectedCategory]
     }
 
-    /// The editorial flat-lay board for the active pick (or a curated preview board when idle).
+    /// Index in `activeOptions` currently aligned under the 12 o'clock needle once a spin lands.
+    var highlightedSliceIndex: Int? {
+        guard !isSpinning, let pick = currentPick else { return nil }
+        return activeOptions.firstIndex(where: { $0.id == pick.id })
+    }
+
+    /// The editorial flat-lay board for the active pick, enriched with any pinned user closet pieces.
     var currentEditorialBoard: EditorialLookBoard? {
         guard let pick = currentPick else { return nil }
-        return EditorialLookBoard.board(for: pick, category: selectedCategory)
+        return boardWithPinnedPieces(for: pick, category: selectedCategory)
     }
 
     var isCurrentPickSaved: Bool {
@@ -81,6 +98,26 @@ final class StyleStore {
     var isCurrentPickLoggedToday: Bool {
         guard let pick = currentPick else { return false }
         return loggedDays[Self.dayKey(for: .now)]?.title == pick.title
+    }
+
+    func pinnedPieces(for option: StyleOption, category: StyleCategory) -> [ClosetPhotoPiece] {
+        let key = Self.lookKey(category: category, optionTitle: option.title)
+        return pinnedPiecesByLookKey[key] ?? []
+    }
+
+    func boardWithPinnedPieces(for option: StyleOption, category: StyleCategory) -> EditorialLookBoard {
+        let base = EditorialLookBoard.board(for: option, category: category)
+        let pinned = pinnedPieces(for: option, category: category)
+        guard !pinned.isEmpty else { return base }
+
+        let extraPieces = pinned.enumerated().map { idx, item in
+            item.asFlatLayPiece(index: idx)
+        }
+        return EditorialLookBoard(
+            stylistNote: base.stylistNote,
+            swatches: base.swatches,
+            pieces: base.pieces + extraPieces
+        )
     }
 
     // MARK: - Category Switching
@@ -95,7 +132,7 @@ final class StyleStore {
 
     // MARK: - Wheel Spin & Math
 
-    /// Spins the wheel smoothly over 3.5 seconds, fires decelerating tick haptics,
+    /// Spins the dial smoothly over 3.5 seconds, fires decelerating tick haptics,
     /// and selects the exact slice aligned with the 12 o'clock pointer.
     func spinWheel() {
         spinWheel(direction: 1.0, power: 0.25)
@@ -138,7 +175,7 @@ final class StyleStore {
                 let elapsed = Date().timeIntervalSince(startTime)
                 let progress = min(max(elapsed / Self.spinDuration, 0), 1)
 
-                // Match SwiftUI's easeOut curve approximation so ticks slow down with the wheel.
+                // Match SwiftUI's easeOut curve approximation so ticks slow down with the dial.
                 let easedProgress = 1.0 - pow(1.0 - progress, 2.2)
                 let estimatedRotation = startRotation + (targetAngle - startRotation) * easedProgress
                 let currentBucket = Int(floor(estimatedRotation / sliceAngle))
@@ -217,6 +254,105 @@ final class StyleStore {
         let normalized = ((-rotation).truncatingRemainder(dividingBy: 360.0) + 360.0)
             .truncatingRemainder(dividingBy: 360.0)
         return Int(normalized / sliceAngle) % sliceCount
+    }
+
+    // MARK: - Real Wardrobe Cutout Imports (Vision)
+
+    /// Lifts a user photo's subject into a transparent PNG and pins it onto the current look.
+    @discardableResult
+    func importClosetPhoto(data: Data, label: String = "My Piece") async -> Bool {
+        isImportingPhoto = true
+        defer { isImportingPhoto = false }
+
+        guard let pngData = await GarmentCutoutService.liftGarmentSubject(from: data) else {
+            return false
+        }
+
+        do {
+            try FileManager.default.createDirectory(at: closetDirectoryURL, withIntermediateDirectories: true)
+            let id = UUID()
+            let fileName = "piece-\(id.uuidString).png"
+            let fileURL = closetDirectoryURL.appendingPathComponent(fileName)
+            try pngData.write(to: fileURL)
+
+            if let image = UIImage(data: pngData) {
+                imageCache[fileName] = image
+            }
+
+            let trimmedLabel = label.trimmingCharacters(in: .whitespacesAndNewlines)
+            let piece = ClosetPhotoPiece(
+                id: id,
+                label: trimmedLabel.isEmpty ? "My Piece" : trimmedLabel,
+                fileName: fileName
+            )
+            closetPieces.insert(piece, at: 0)
+            persistJSON(closetPieces, key: closetPiecesKey)
+
+            if currentPick != nil {
+                pinClosetPieceToCurrentPick(piece)
+            }
+            triggerNotification(type: .success)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    func pinClosetPieceToCurrentPick(_ piece: ClosetPhotoPiece) {
+        guard let pick = currentPick else { return }
+        let key = Self.lookKey(category: selectedCategory, optionTitle: pick.title)
+        var current = pinnedPiecesByLookKey[key] ?? []
+        if !current.contains(where: { $0.id == piece.id }) {
+            current.append(piece)
+            pinnedPiecesByLookKey[key] = current
+            persistJSON(pinnedPiecesByLookKey, key: pinnedPiecesKey)
+            triggerImpact(style: .light)
+        }
+    }
+
+    func removePinnedPieceFromCurrentPick(_ pieceID: UUID) {
+        guard let pick = currentPick else { return }
+        let key = Self.lookKey(category: selectedCategory, optionTitle: pick.title)
+        var current = pinnedPiecesByLookKey[key] ?? []
+        current.removeAll { $0.id == pieceID }
+        pinnedPiecesByLookKey[key] = current.isEmpty ? nil : current
+        persistJSON(pinnedPiecesByLookKey, key: pinnedPiecesKey)
+        triggerImpact(style: .light)
+    }
+
+    func deleteClosetPiece(_ piece: ClosetPhotoPiece) {
+        closetPieces.removeAll { $0.id == piece.id }
+        persistJSON(closetPieces, key: closetPiecesKey)
+
+        for key in Array(pinnedPiecesByLookKey.keys) {
+            pinnedPiecesByLookKey[key]?.removeAll { $0.id == piece.id }
+            if pinnedPiecesByLookKey[key]?.isEmpty == true {
+                pinnedPiecesByLookKey.removeValue(forKey: key)
+            }
+        }
+        persistJSON(pinnedPiecesByLookKey, key: pinnedPiecesKey)
+
+        imageCache.removeValue(forKey: piece.fileName)
+        let fileURL = closetDirectoryURL.appendingPathComponent(piece.fileName)
+        try? FileManager.default.removeItem(at: fileURL)
+        triggerImpact(style: .medium)
+    }
+
+    func closetImage(for fileName: String) -> UIImage? {
+        if let cached = imageCache[fileName] {
+            return cached
+        }
+        let fileURL = closetDirectoryURL.appendingPathComponent(fileName)
+        guard let data = try? Data(contentsOf: fileURL),
+              let image = UIImage(data: data) else {
+            return nil
+        }
+        imageCache[fileName] = image
+        return image
+    }
+
+    static func lookKey(category: StyleCategory, optionTitle: String) -> String {
+        "\(category.rawValue)|\(optionTitle)"
     }
 
     // MARK: - Lookbook Archive & Outfit Calendar
@@ -370,6 +506,12 @@ final class StyleStore {
 
     // MARK: - Private Helpers
 
+    private static func defaultClosetDirectoryURL() -> URL {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return appSupport.appendingPathComponent("StyleSpinnerCloset", isDirectory: true)
+    }
+
     private func cancelPendingSpin() {
         spinTask?.cancel()
         spinTask = nil
@@ -441,8 +583,6 @@ final class StyleStore {
     }
 
     private func triggerNotification(type: UINotificationFeedbackGenerator.FeedbackType) {
-        let generator = UIImpactFeedbackGenerator(style: .light)
-        generator.prepare()
         let notif = UINotificationFeedbackGenerator()
         notif.prepare()
         notif.notificationOccurred(type)

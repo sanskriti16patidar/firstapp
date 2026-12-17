@@ -2,20 +2,27 @@
 //  FlatLayCollageCanvas.swift
 //  StyleSpinner
 //
-//  Indyx-inspired interactive flat-lay collage board where each garment cutout
-//  can be dragged, layered, and reset on a warm editorial studio canvas.
+//  Indyx-inspired interactive flat-lay collage board where studio garment cutouts
+//  and Vision background-lifted user wardrobe photos can be dragged, layered, and reset.
 //
 
+import PhotosUI
 import SwiftUI
+import UIKit
 
 struct FlatLayCollageCanvas: View {
     let board: EditorialLookBoard
     let boardID: UUID
+    var isImportingPhoto: Bool = false
+    var customImageProvider: ((String) -> UIImage?)? = nil
+    var onImportPhotoData: ((Data) -> Void)? = nil
+    var onRemoveCustomPiece: ((UUID) -> Void)? = nil
 
     @State private var dragOffsets: [String: CGSize] = [:]
     @State private var activeDragOffsets: [String: CGSize] = [:]
     @State private var pieceOrder: [String] = []
     @State private var showLabels: Bool = true
+    @State private var selectedPhotoItem: PhotosPickerItem?
 
     var body: some View {
         VStack(spacing: 8) {
@@ -23,7 +30,7 @@ struct FlatLayCollageCanvas: View {
                 let size = proxy.size
 
                 ZStack {
-                    // Subtle warm studio grid canvas
+                    // Subtle warm studio paper canvas
                     studioBackdrop
 
                     // Draggable flat-lay garment cutouts
@@ -31,13 +38,17 @@ struct FlatLayCollageCanvas: View {
                         let stored = dragOffsets[piece.id] ?? .zero
                         let active = activeDragOffsets[piece.id] ?? .zero
                         let isDragging = active != .zero
+                        let customImage = piece.customImageFileName.flatMap { customImageProvider?($0) }
+                        let customUUID = customPieceUUID(from: piece.id)
 
                         FlatLayGarmentView(
                             silhouette: piece.silhouette,
-                            fillColor: Color(hex: piece.colorHex),
-                            accentColor: Color(hex: piece.accentHex),
+                            customImage: customImage,
                             showLabel: showLabels,
-                            label: piece.label
+                            label: piece.label,
+                            onRemove: customUUID.flatMap { uuid in
+                                onRemoveCustomPiece.map { handler in { handler(uuid) } }
+                            }
                         )
                         .scaleEffect(piece.scale * (isDragging ? 1.07 : 1.0))
                         .rotationEffect(.degrees(piece.rotationDegrees))
@@ -63,7 +74,7 @@ struct FlatLayCollageCanvas: View {
                         .animation(.spring(response: 0.3, dampingFraction: 0.78), value: isDragging)
                     }
 
-                    // Top-left color swatches + top-right micro controls (clear of lower garment labels)
+                    // Top-left swatches + top-right studio micro controls
                     VStack {
                         HStack {
                             HStack(spacing: 5) {
@@ -75,13 +86,37 @@ struct FlatLayCollageCanvas: View {
                                         .shadow(color: Color.black.opacity(0.08), radius: 2, x: 0, y: 1)
                                 }
                             }
-                            .padding(.horizontal, 8)
+                            .padding(.horizontal, 9)
                             .padding(.vertical, 5)
                             .background(Capsule().fill(StyleTheme.cardBackground.opacity(0.92)))
 
                             Spacer()
 
                             HStack(spacing: 6) {
+                                if onImportPhotoData != nil {
+                                    PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                                        HStack(spacing: 4) {
+                                            if isImportingPhoto {
+                                                ProgressView()
+                                                    .scaleEffect(0.65)
+                                                    .tint(StyleTheme.primaryText)
+                                            } else {
+                                                Image(systemName: "photo.badge.plus")
+                                                    .font(.system(size: 11, weight: .semibold))
+                                            }
+                                            Text(isImportingPhoto ? "Cutting..." : "My Piece")
+                                                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                        }
+                                        .foregroundStyle(StyleTheme.primaryText)
+                                        .padding(.horizontal, 9)
+                                        .frame(height: 26)
+                                        .background(Capsule().fill(StyleTheme.cardBackground.opacity(0.94)))
+                                        .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
+                                    }
+                                    .disabled(isImportingPhoto)
+                                    .accessibilityLabel("Import your own clothing photo onto the flat-lay")
+                                }
+
                                 Button {
                                     withAnimation(.easeInOut(duration: 0.2)) {
                                         showLabels.toggle()
@@ -91,7 +126,8 @@ struct FlatLayCollageCanvas: View {
                                         .font(.system(size: 11, weight: .semibold))
                                         .foregroundStyle(StyleTheme.primaryText)
                                         .frame(width: 26, height: 26)
-                                        .background(Circle().fill(StyleTheme.cardBackground.opacity(0.92)))
+                                        .background(Circle().fill(StyleTheme.cardBackground.opacity(0.94)))
+                                        .overlay(Circle().stroke(StyleTheme.border, lineWidth: 0.75))
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Toggle garment labels")
@@ -107,7 +143,8 @@ struct FlatLayCollageCanvas: View {
                                             .font(.system(size: 11, weight: .semibold))
                                             .foregroundStyle(StyleTheme.primaryText)
                                             .frame(width: 26, height: 26)
-                                            .background(Circle().fill(StyleTheme.cardBackground.opacity(0.92)))
+                                            .background(Circle().fill(StyleTheme.cardBackground.opacity(0.94)))
+                                            .overlay(Circle().stroke(StyleTheme.border, lineWidth: 0.75))
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityLabel("Reset collage layout")
@@ -119,22 +156,40 @@ struct FlatLayCollageCanvas: View {
                         Spacer()
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(StyleTheme.border, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(StyleTheme.border, lineWidth: 0.75)
                 )
             }
-            .frame(height: 256)
+            .frame(height: 300)
 
-            Text("Drag pieces to style your flat-lay board")
+            Text("Drag garments to style your board · Tap My Piece to lift items from Photos")
                 .font(.system(size: 11, weight: .medium, design: .rounded))
                 .foregroundStyle(StyleTheme.secondaryText)
+                .multilineTextAlignment(.center)
         }
         .onChange(of: boardID) { _, _ in
             dragOffsets = [:]
             activeDragOffsets = [:]
             pieceOrder = board.pieces.map(\.id)
+        }
+        .onChange(of: board.pieces.map(\.id)) { _, newIDs in
+            let currentSet = Set(pieceOrder)
+            for id in newIDs where !currentSet.contains(id) {
+                pieceOrder.append(id)
+            }
+            let validSet = Set(newIDs)
+            pieceOrder.removeAll { !validSet.contains($0) }
+        }
+        .onChange(of: selectedPhotoItem) { _, newItem in
+            guard let newItem else { return }
+            Task {
+                if let data = try? await newItem.loadTransferable(type: Data.self) {
+                    onImportPhotoData?(data)
+                }
+                selectedPhotoItem = nil
+            }
         }
         .onAppear {
             pieceOrder = board.pieces.map(\.id)
@@ -157,17 +212,22 @@ struct FlatLayCollageCanvas: View {
         }
     }
 
+    private func customPieceUUID(from pieceID: String) -> UUID? {
+        guard pieceID.hasPrefix("closet-") else { return nil }
+        return UUID(uuidString: String(pieceID.dropFirst("closet-".count)))
+    }
+
     private var studioBackdrop: some View {
         ZStack {
-            StyleTheme.background
+            StyleTheme.cardBackground
 
             // Subtle architectural dot grid like a digital styling moodboard
             Canvas { context, size in
-                let step: CGFloat = 20
-                let dotColor = StyleTheme.secondaryText.opacity(0.14)
-                var x: CGFloat = 14
+                let step: CGFloat = 22
+                let dotColor = StyleTheme.secondaryText.opacity(0.13)
+                var x: CGFloat = 16
                 while x < size.width - 10 {
-                    var y: CGFloat = 14
+                    var y: CGFloat = 16
                     while y < size.height - 10 {
                         let rect = CGRect(x: x, y: y, width: 1.5, height: 1.5)
                         context.fill(Path(ellipseIn: rect), with: .color(dotColor))

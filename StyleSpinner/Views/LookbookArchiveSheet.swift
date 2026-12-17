@@ -2,20 +2,33 @@
 //  LookbookArchiveSheet.swift
 //  StyleSpinner
 //
-//  Indyx-inspired 2-column editorial Lookbook grid displaying saved flat-lay
-//  outfit boards, color swatches, and stylist notes.
+//  Indyx-inspired editorial Lookbook modal featuring the 7-day Outfit Calendar,
+//  Vision background-removed Closet Pieces tray, and 2-column Saved Looks grid.
 //
 
+import PhotosUI
 import SwiftUI
 
 struct LookbookArchiveSheet: View {
     @Bindable var store: StyleStore
     @Environment(\.dismiss) private var dismiss
 
+    @State private var selectedDate: Date = Calendar.current.startOfDay(for: .now)
+    @State private var selectedClosetPickerItem: PhotosPickerItem?
+
     private let columns = [
         GridItem(.flexible(), spacing: 14),
         GridItem(.flexible(), spacing: 14)
     ]
+
+    /// Last 7 days ending today for the Indyx-inspired Outfit Calendar strip.
+    private var recentWeekDates: [Date] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        return (-6...0).compactMap { offset in
+            calendar.date(byAdding: .day, value: offset, to: today)
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -24,18 +37,10 @@ struct LookbookArchiveSheet: View {
                     .ignoresSafeArea()
 
                 ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 18) {
-                        headerBanner
-
-                        if store.savedBoards.isEmpty {
-                            emptyStateCard
-                        } else {
-                            LazyVGrid(columns: columns, spacing: 14) {
-                                ForEach(store.savedBoards) { board in
-                                    lookbookGridCard(board)
-                                }
-                            }
-                        }
+                    VStack(alignment: .leading, spacing: 22) {
+                        weeklyCalendarSection
+                        closetCutoutsSection
+                        savedLookbookSection
                     }
                     .padding(20)
                 }
@@ -51,72 +56,255 @@ struct LookbookArchiveSheet: View {
                     .foregroundStyle(StyleTheme.primaryText)
                 }
             }
+            .onChange(of: selectedClosetPickerItem) { _, newItem in
+                guard let newItem else { return }
+                Task {
+                    if let data = try? await newItem.loadTransferable(type: Data.self) {
+                        await store.importClosetPhoto(data: data)
+                    }
+                    selectedClosetPickerItem = nil
+                }
+            }
         }
     }
 
-    private var headerBanner: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("CURATED ARCHIVE")
-                .font(.system(size: 11, weight: .bold, design: .rounded))
+    // MARK: - 7-Day Outfit Calendar
+
+    private var weeklyCalendarSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("THIS WEEK'S ROTATION")
+                .font(.system(size: 10.5, weight: .bold, design: .rounded))
                 .tracking(1.6)
                 .foregroundStyle(StyleTheme.accentTerracotta)
 
-            Text("Your Saved Lookbook")
-                .font(.system(size: 24, weight: .semibold, design: .serif))
-                .foregroundStyle(StyleTheme.primaryText)
+            HStack(spacing: 6) {
+                ForEach(recentWeekDates, id: \.self) { date in
+                    let isToday = Calendar.current.isDateInToday(date)
+                    let isSelected = Calendar.current.isDate(date, inSameDayAs: selectedDate)
+                    let logged = store.loggedLook(for: date)
+                    let weekday = date.formatted(.dateTime.weekday(.narrow))
+                    let dayNumber = date.formatted(.dateTime.day())
+
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            selectedDate = date
+                        }
+                    } label: {
+                        VStack(spacing: 4) {
+                            Text(weekday)
+                                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                .foregroundStyle(isToday ? StyleTheme.cardBackground.opacity(0.8) : StyleTheme.secondaryText)
+
+                            Text(dayNumber)
+                                .font(.system(size: 12.5, weight: .bold, design: .rounded))
+                                .foregroundStyle(isToday ? StyleTheme.cardBackground : StyleTheme.primaryText)
+
+                            Circle()
+                                .fill(logged.map { Color(hex: $0.primaryHex) } ?? Color.clear)
+                                .frame(width: 5, height: 5)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(isToday ? StyleTheme.primaryText : StyleTheme.cardBackground)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(
+                                    isSelected && !isToday
+                                        ? StyleTheme.accentTerracotta
+                                        : (isToday ? Color.clear : StyleTheme.border),
+                                    lineWidth: isSelected && !isToday ? 1.4 : 0.75
+                                )
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if let logged = store.loggedLook(for: selectedDate) {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(Color(hex: logged.primaryHex))
+                        .frame(width: 8, height: 8)
+                    Text("\(selectedDate.formatted(.dateTime.weekday(.wide))): \(logged.title)")
+                        .font(.system(size: 12.5, weight: .medium, design: .serif))
+                        .foregroundStyle(StyleTheme.primaryText)
+                }
+                .padding(.top, 2)
+            } else {
+                Text("Tap Wear Today on any spun look to log \(Calendar.current.isDateInToday(selectedDate) ? "today's outfit" : selectedDate.formatted(.dateTime.weekday(.wide))).")
+                    .font(.system(size: 12, design: .rounded))
+                    .foregroundStyle(StyleTheme.secondaryText)
+            }
+        }
+    }
+
+    // MARK: - Vision Wardrobe Closet Tray
+
+    private var closetCutoutsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("MY CLOSET CUTOUTS")
+                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                        .tracking(1.6)
+                        .foregroundStyle(StyleTheme.accentTerracotta)
+
+                    Text("Lifted cleanly from your Photos")
+                        .font(.system(size: 12, design: .rounded))
+                        .foregroundStyle(StyleTheme.secondaryText)
+                }
+
+                Spacer()
+
+                PhotosPicker(selection: $selectedClosetPickerItem, matching: .images) {
+                    Label(
+                        store.isImportingPhoto ? "Cutting..." : "Add Photo",
+                        systemImage: "photo.badge.plus"
+                    )
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(StyleTheme.primaryText)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(StyleTheme.cardBackground))
+                    .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
+                }
+                .disabled(store.isImportingPhoto)
+            }
+
+            if !store.closetPieces.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(store.closetPieces) { piece in
+                            VStack(spacing: 6) {
+                                ZStack(alignment: .topTrailing) {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .fill(StyleTheme.cardBackground)
+                                        .frame(width: 78, height: 84)
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                .stroke(StyleTheme.border, lineWidth: 0.75)
+                                        )
+
+                                    if let image = store.closetImage(for: piece.fileName) {
+                                        Image(uiImage: image)
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 64, height: 70)
+                                            .frame(width: 78, height: 84)
+                                            .shadow(color: Color.black.opacity(0.14), radius: 4, x: 0, y: 2)
+                                    }
+
+                                    Button {
+                                        store.deleteClosetPiece(piece)
+                                    } label: {
+                                        Image(systemName: "xmark")
+                                            .font(.system(size: 8.5, weight: .bold))
+                                            .foregroundStyle(StyleTheme.secondaryText)
+                                            .frame(width: 18, height: 18)
+                                            .background(Circle().fill(StyleTheme.background))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .padding(4)
+                                }
+
+                                if store.currentPick != nil {
+                                    Button("Pin") {
+                                        store.pinClosetPieceToCurrentPick(piece)
+                                    }
+                                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(StyleTheme.primaryText)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 3)
+                                    .background(Capsule().fill(StyleTheme.subtleSurface))
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+        }
+    }
+
+    // MARK: - Saved Lookbook Archive
+
+    private var savedLookbookSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("CURATED ARCHIVE")
+                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .tracking(1.6)
+                    .foregroundStyle(StyleTheme.accentTerracotta)
+
+                Text("Your Saved Lookbook")
+                    .font(.system(size: 24, weight: .semibold, design: .serif))
+                    .foregroundStyle(StyleTheme.primaryText)
+            }
+
+            if store.savedBoards.isEmpty {
+                emptyStateCard
+            } else {
+                LazyVGrid(columns: columns, spacing: 14) {
+                    ForEach(store.savedBoards) { board in
+                        lookbookGridCard(board)
+                    }
+                }
+            }
         }
     }
 
     private var emptyStateCard: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             Image(systemName: "square.grid.2x2")
-                .font(.system(size: 28))
+                .font(.system(size: 26))
                 .foregroundStyle(StyleTheme.secondaryText)
 
             Text("Your Lookbook is empty")
                 .font(.system(size: 18, weight: .semibold, design: .serif))
                 .foregroundStyle(StyleTheme.primaryText)
 
-            Text("Spin the wheel and tap Save Look to collect your favorite flat-lay boards here.")
+            Text("Spin the dial and tap Save Look to collect your favorite flat-lay boards here.")
                 .font(.system(size: 13.5, design: .rounded))
                 .foregroundStyle(StyleTheme.secondaryText)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(28)
+        .padding(26)
         .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(StyleTheme.cardBackground)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(StyleTheme.border, lineWidth: 1)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(StyleTheme.border, lineWidth: 0.75)
         )
-        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 4)
     }
 
     private func lookbookGridCard(_ saved: SavedLookBoard) -> some View {
         let dummyOption = StyleOption(title: saved.title, tags: saved.tags, symbolName: saved.category.symbolName)
-        let editorial = EditorialLookBoard.board(for: dummyOption, category: saved.category)
+        let editorial = store.boardWithPinnedPieces(for: dummyOption, category: saved.category)
 
         return VStack(alignment: .leading, spacing: 10) {
-            // Mini flat-lay thumbnail preview
+            // Mini flat-lay studio cutout thumbnail preview
             ZStack {
                 StyleTheme.background
 
                 ForEach(editorial.pieces.prefix(4)) { piece in
                     FlatLayGarmentView(
                         silhouette: piece.silhouette,
-                        fillColor: Color(hex: piece.colorHex),
-                        accentColor: Color(hex: piece.accentHex),
+                        customImage: piece.customImageFileName.flatMap { store.closetImage(for: $0) },
                         showLabel: false,
                         label: piece.label
                     )
-                    .scaleEffect(0.55)
+                    .scaleEffect(0.52)
                     .rotationEffect(.degrees(piece.rotationDegrees))
                     .offset(
-                        x: (piece.xRatio - 0.5) * 110,
-                        y: (piece.yRatio - 0.5) * 105
+                        x: (piece.xRatio - 0.5) * 112,
+                        y: (piece.yRatio - 0.5) * 104
                     )
                 }
 
@@ -130,7 +318,7 @@ struct LookbookArchiveSheet: View {
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(StyleTheme.secondaryText)
                                 .frame(width: 22, height: 22)
-                                .background(Circle().fill(StyleTheme.cardBackground.opacity(0.9)))
+                                .background(Circle().fill(StyleTheme.cardBackground.opacity(0.92)))
                         }
                         .buttonStyle(.plain)
                     }
@@ -138,11 +326,11 @@ struct LookbookArchiveSheet: View {
                 }
                 .padding(7)
             }
-            .frame(height: 132)
+            .frame(height: 136)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(StyleTheme.border, lineWidth: 1)
+                    .stroke(StyleTheme.border, lineWidth: 0.75)
             )
 
             VStack(alignment: .leading, spacing: 4) {
@@ -173,14 +361,13 @@ struct LookbookArchiveSheet: View {
         }
         .padding(12)
         .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(StyleTheme.cardBackground)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(StyleTheme.border, lineWidth: 1)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(StyleTheme.border, lineWidth: 0.75)
         )
-        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 4)
     }
 }
 

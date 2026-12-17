@@ -2,22 +2,25 @@
 //  StyleSpinnerTests.swift
 //  StyleSpinnerTests
 //
-//  Unit tests verifying wheel slice math, option guardrails, Indyx flat-lay board generation,
-//  and UserDefaults persistence.
+//  Unit tests verifying wheel slice math, option guardrails, studio flat-lay assets,
+//  Vision wardrobe photo pinning, and UserDefaults persistence.
 //
 
 import Foundation
 import Testing
+import UIKit
 @testable import StyleSpinner
 
 @MainActor
 struct StyleSpinnerTests {
 
-    private func makeIsolatedStore() -> (store: StyleStore, suiteName: String) {
+    private func makeIsolatedStore() -> (store: StyleStore, suiteName: String, closetDir: URL) {
         let suiteName = "StyleSpinnerTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName) ?? .standard
         defaults.removePersistentDomain(forName: suiteName)
-        return (StyleStore(userDefaults: defaults), suiteName)
+        let closetDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("StyleSpinnerClosetTests.\(UUID().uuidString)", isDirectory: true)
+        return (StyleStore(userDefaults: defaults, closetDirectoryURL: closetDir), suiteName, closetDir)
     }
 
     @Test func winningSliceIndexMatchesClockwiseWheelRotation() {
@@ -36,8 +39,11 @@ struct StyleSpinnerTests {
     }
 
     @Test func addOptionAndPreventDuplicates() {
-        let (store, suiteName) = makeIsolatedStore()
-        defer { UserDefaults.standard.removePersistentDomain(forName: suiteName) }
+        let (store, suiteName, closetDir) = makeIsolatedStore()
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: closetDir)
+        }
 
         let initialCount = store.currentOptions.count
         #expect(store.addOption(title: "  Linen Tailoring  "))
@@ -50,8 +56,11 @@ struct StyleSpinnerTests {
     }
 
     @Test func guardrailsKeepAtLeastTwoActiveOptions() {
-        let (store, suiteName) = makeIsolatedStore()
-        defer { UserDefaults.standard.removePersistentDomain(forName: suiteName) }
+        let (store, suiteName, closetDir) = makeIsolatedStore()
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: closetDir)
+        }
 
         // Disable options down to 2 active items.
         while store.activeOptions.count > 2 {
@@ -75,13 +84,18 @@ struct StyleSpinnerTests {
     @Test func customEditsPersistAcrossStoreInstancesAndResetRestoresDefaults() {
         let suiteName = "StyleSpinnerTests.Persistence.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let closetDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("StyleSpinnerClosetTests.\(UUID().uuidString)", isDirectory: true)
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: closetDir)
+        }
 
-        let store1 = StyleStore(userDefaults: defaults)
+        let store1 = StyleStore(userDefaults: defaults, closetDirectoryURL: closetDir)
         #expect(store1.addOption(title: "Monochrome Trench"))
 
         // Reload in a fresh store backed by the same UserDefaults suite.
-        let store2 = StyleStore(userDefaults: defaults)
+        let store2 = StyleStore(userDefaults: defaults, closetDirectoryURL: closetDir)
         #expect(store2.currentOptions.contains(where: { $0.title == "Monochrome Trench" }))
 
         store2.resetPresets()
@@ -92,9 +106,14 @@ struct StyleSpinnerTests {
     @Test func lookbookBoardsAndTodayCalendarPersist() {
         let suiteName = "StyleSpinnerTests.Lookbook.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let closetDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("StyleSpinnerClosetTests.\(UUID().uuidString)", isDirectory: true)
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: closetDir)
+        }
 
-        let store1 = StyleStore(userDefaults: defaults)
+        let store1 = StyleStore(userDefaults: defaults, closetDirectoryURL: closetDir)
         let option = StylePresets.defaults(for: .dailyOutfit)[0]
         store1.currentPickByCategory[.dailyOutfit] = option
 
@@ -107,8 +126,47 @@ struct StyleSpinnerTests {
         #expect(store1.isCurrentPickSaved)
         #expect(store1.isCurrentPickLoggedToday)
 
-        let store2 = StyleStore(userDefaults: defaults)
+        let store2 = StyleStore(userDefaults: defaults, closetDirectoryURL: closetDir)
         #expect(store2.savedBoards.count == 1)
         #expect(store2.loggedLook(for: .now)?.title == option.title)
+    }
+
+    @Test func wardrobeCutoutImportAndBoardPinningPersist() async {
+        let (store, suiteName, closetDir) = makeIsolatedStore()
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: closetDir)
+        }
+
+        let option = StylePresets.defaults(for: .dailyOutfit)[0]
+        store.currentPickByCategory[.dailyOutfit] = option
+
+        // Render a crisp test garment image to PNG data.
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 120, height: 120))
+        let testImage = renderer.image { ctx in
+            UIColor.white.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 120, height: 120))
+            UIColor.systemBrown.setFill()
+            ctx.fill(CGRect(x: 24, y: 20, width: 72, height: 80))
+        }
+        let pngData = testImage.pngData()!
+
+        let imported = await store.importClosetPhoto(data: pngData, label: "Vintage Jacket")
+        #expect(imported)
+        #expect(store.closetPieces.count == 1)
+        #expect(store.currentEditorialBoard?.pieces.contains(where: { $0.label == "Vintage Jacket" }) == true)
+
+        if let piece = store.closetPieces.first {
+            #expect(store.closetImage(for: piece.fileName) != nil)
+            store.deleteClosetPiece(piece)
+            #expect(store.closetPieces.isEmpty)
+            #expect(store.currentEditorialBoard?.pieces.contains(where: { $0.label == "Vintage Jacket" }) == false)
+        }
+    }
+
+    @Test func studioAssetsExistForEveryGarmentSilhouette() {
+        for silhouette in GarmentSilhouette.allCases {
+            #expect(UIImage(named: silhouette.assetName) != nil)
+        }
     }
 }

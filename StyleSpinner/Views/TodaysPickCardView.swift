@@ -2,18 +2,24 @@
 //  TodaysPickCardView.swift
 //  StyleSpinner
 //
-//  Indyx-inspired editorial lookbook card showcasing the spun style alongside
-//  an interactive flat-lay outfit collage, stylist note, and Wear Today / Save actions.
+//  Editorial magazine-style Today's Pick spread showcasing the spun style alongside
+//  real flat-lay studio photography cutouts, Vision wardrobe imports, and Wear Today / Save actions.
 //
 
 import SwiftUI
+import UIKit
 
 struct TodaysPickCardView: View {
     let category: StyleCategory
     let pick: StyleOption?
+    let board: EditorialLookBoard?
     let isSpinning: Bool
     let isSaved: Bool
     let isLoggedToday: Bool
+    var isImportingPhoto: Bool = false
+    var customImageProvider: ((String) -> UIImage?)? = nil
+    var onImportPhotoData: ((Data) -> Void)? = nil
+    var onRemoveCustomPiece: ((UUID) -> Void)? = nil
     let onToggleSave: () -> Void
     let onWearToday: () -> Void
 
@@ -24,90 +30,91 @@ struct TodaysPickCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            // Top bar: icon badge + "TODAY'S PICK" label + save icon
-            HStack(spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(StyleTheme.tagBackground)
-                        .frame(width: 36, height: 36)
+            // Hairline editorial rule separating the Atelier Dial from the spread
+            Rectangle()
+                .fill(StyleTheme.primaryText.opacity(0.12))
+                .frame(height: 0.75)
+                .padding(.bottom, 2)
 
-                    Image(systemName: pick?.symbolName ?? category.symbolName)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(StyleTheme.primaryText)
-                        .symbolEffect(.bounce, value: pick?.id)
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("TODAY'S PICK")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .tracking(1.6)
-                        .foregroundStyle(StyleTheme.accentTerracotta)
-
-                    Text(category.rawValue)
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .foregroundStyle(StyleTheme.secondaryText)
-                }
+            // Eyebrow + status row
+            HStack(spacing: 8) {
+                Text(isSpinning ? "CURATING" : "TODAY'S EDIT · \(category.rawValue.uppercased())")
+                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .tracking(1.6)
+                    .foregroundStyle(StyleTheme.accentTerracotta)
 
                 Spacer()
 
                 if isSpinning {
                     ProgressView()
                         .tint(StyleTheme.accentTerracotta)
-                        .scaleEffect(0.85)
+                        .scaleEffect(0.8)
                 } else if pick != nil {
                     Button(action: onToggleSave) {
                         Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(isSaved ? StyleTheme.accentTerracotta : StyleTheme.primaryText)
-                            .frame(width: 34, height: 34)
-                            .background(Circle().fill(StyleTheme.tagBackground))
+                            .frame(width: 32, height: 32)
+                            .background(Circle().fill(StyleTheme.cardBackground))
+                            .overlay(Circle().stroke(StyleTheme.border, lineWidth: 0.75))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(isSaved ? "Remove from Lookbook" : "Save to Lookbook")
                 }
             }
 
-            // Winning style headline or empty prompt
+            // Editorial Serif Headline
             Group {
                 if let pick {
                     Text(pick.title)
-                        .font(.system(size: 26, weight: .semibold, design: .serif))
+                        .font(.system(size: 30, weight: .semibold, design: .serif))
                         .foregroundStyle(StyleTheme.primaryText)
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
                 } else {
-                    Text(isSpinning ? "Curating your look..." : "Spin the wheel to curate your flat-lay")
-                        .font(.system(size: 20, weight: .medium, design: .serif))
+                    Text(isSpinning ? "Assembling your silhouette..." : "Spin or flick the dial to curate today’s flat-lay")
+                        .font(.system(size: 21, weight: .medium, design: .serif))
                         .foregroundStyle(StyleTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .animation(.spring(response: 0.42, dampingFraction: 0.85), value: pick?.id)
 
-            // Three pill-shaped editorial style tags
+            // Minimalist editorial descriptor tags
             HStack(spacing: 8) {
                 ForEach(displayedTags, id: \.self) { tag in
                     Text(tag)
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .font(.system(size: 11.5, weight: .medium, design: .rounded))
                         .foregroundStyle(pick == nil ? StyleTheme.secondaryText : StyleTheme.primaryText)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 5)
                         .background(
                             Capsule()
-                                .fill(StyleTheme.tagBackground)
+                                .fill(StyleTheme.cardBackground.opacity(0.85))
+                        )
+                        .overlay(
+                            Capsule()
+                                .stroke(StyleTheme.border, lineWidth: 0.75)
                         )
                 }
                 Spacer(minLength: 0)
             }
 
-            // Indyx-inspired Interactive Flat-Lay Collage Board + Stylist Note
-            if let pick, !isSpinning {
-                let board = EditorialLookBoard.board(for: pick, category: category)
-
-                FlatLayCollageCanvas(board: board, boardID: pick.id)
-                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+            // Interactive Studio Flat-Lay Collage + Stylist Note + Actions
+            if let pick, let board, !isSpinning {
+                FlatLayCollageCanvas(
+                    board: board,
+                    boardID: pick.id,
+                    isImportingPhoto: isImportingPhoto,
+                    customImageProvider: customImageProvider,
+                    onImportPhotoData: onImportPhotoData,
+                    onRemoveCustomPiece: onRemoveCustomPiece
+                )
+                .padding(.top, 4)
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
 
                 Text("“\(board.stylistNote)”")
-                    .font(.system(size: 13.5, design: .serif))
+                    .font(.system(size: 14, design: .serif))
                     .italic()
                     .foregroundStyle(StyleTheme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -119,10 +126,10 @@ struct TodaysPickCardView: View {
                             isLoggedToday ? "Logged for Today" : "Wear Today",
                             systemImage: isLoggedToday ? "checkmark.circle.fill" : "calendar.badge.plus"
                         )
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(.system(size: 13.5, weight: .semibold, design: .rounded))
                         .foregroundStyle(StyleTheme.cardBackground)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
+                        .padding(.vertical, 12)
                         .background(
                             Capsule()
                                 .fill(isLoggedToday ? StyleTheme.addButtonGreen : StyleTheme.primaryText)
@@ -135,47 +142,44 @@ struct TodaysPickCardView: View {
                             isSaved ? "Saved" : "Save Look",
                             systemImage: isSaved ? "bookmark.fill" : "bookmark"
                         )
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(.system(size: 13.5, weight: .semibold, design: .rounded))
                         .foregroundStyle(isSaved ? StyleTheme.accentTerracotta : StyleTheme.primaryText)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 11)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 12)
                         .background(
                             Capsule()
-                                .fill(StyleTheme.tagBackground)
+                                .fill(StyleTheme.cardBackground)
+                        )
+                        .overlay(
+                            Capsule()
+                                .stroke(isSaved ? StyleTheme.accentTerracotta.opacity(0.4) : StyleTheme.border, lineWidth: 1)
                         )
                     }
                     .buttonStyle(.plain)
                 }
-                .padding(.top, 2)
+                .padding(.top, 4)
             }
         }
-        .padding(18)
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(StyleTheme.cardBackground)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(StyleTheme.border, lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 4)
         .animation(.spring(response: 0.45, dampingFraction: 0.85), value: pick?.id)
         .animation(.easeInOut(duration: 0.25), value: isSpinning)
     }
 }
 
 #Preview {
+    let sample = StylePresets.defaults(for: .dailyOutfit)[0]
     ScrollView {
         TodaysPickCardView(
             category: .dailyOutfit,
-            pick: StylePresets.defaults(for: .dailyOutfit).first,
+            pick: sample,
+            board: EditorialLookBoard.board(for: sample, category: .dailyOutfit),
             isSpinning: false,
             isSaved: false,
             isLoggedToday: false,
+            onImportPhotoData: { _ in },
             onToggleSave: {},
             onWearToday: {}
         )
-        .padding()
+        .padding(20)
     }
     .background(StyleTheme.background)
 }
