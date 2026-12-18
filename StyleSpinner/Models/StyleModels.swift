@@ -701,7 +701,148 @@ struct EditorialLookBoard: Equatable {
             )
         }
 
-        // Terracotta & Linen / Warm Editorial / Custom User Options
+        // Berry & Poplin Edit (Fair Cool / Deep Rich crisp contrast)
+        if key.contains("berry") || key.contains("poplin") {
+            return WardrobeLookFormula(
+                tops: [
+                    WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Crisp White Poplin", hex: "#FFFFFF"),
+                    WardrobeGarmentSpec(silhouette: .blazer, label: "Structured Blazer", hex: "#C48A69")
+                ],
+                bottoms: [
+                    WardrobeGarmentSpec(silhouette: .trousers, label: "Pleated Navy Trouser", hex: "#1F2436"),
+                    WardrobeGarmentSpec(silhouette: .skirt, label: "Fluid Midi Skirt", hex: "#EED5C8")
+                ],
+                shoes: [
+                    WardrobeGarmentSpec(silhouette: .balletFlats, label: "Oxblood Mary Janes", hex: "#6B2D38"),
+                    WardrobeGarmentSpec(silhouette: .loafers, label: "Polished Loafers", hex: "#3D2B24")
+                ],
+                bags: [
+                    WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Black Crescent Bag", hex: "#1F2436")
+                ],
+                accents: [nil],
+                swatches: ["#FFFFFF", "#6B2D38", "#1F2436"],
+                notes: [
+                    "Optic white poplin near the face illuminates cool and deep complexions, balanced by rich oxblood flats.",
+                    "Keep tailoring sharp and contrast clean—deep navy trousers and berry leather anchor the palette."
+                ]
+            )
+        }
+
+        // Ivory & Sage Layer (Light Warm / Medium Olive gentle harmony)
+        if key.contains("ivory") && key.contains("sage") {
+            return WardrobeLookFormula(
+                tops: [
+                    WardrobeGarmentSpec(silhouette: .cardigan, label: "Sage Ribbed Cardigan", hex: "#9CAF96"),
+                    WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Warm Ivory Poplin", hex: "#FBF5EC")
+                ],
+                bottoms: [
+                    WardrobeGarmentSpec(silhouette: .skirt, label: "Champagne Satin Midi", hex: "#EED5C8"),
+                    WardrobeGarmentSpec(silhouette: .denim, label: "Straight Wash Denim", hex: "#3E6FE3")
+                ],
+                shoes: [
+                    WardrobeGarmentSpec(silhouette: .loafers, label: "Espresso Loafers", hex: "#3D2B24"),
+                    WardrobeGarmentSpec(silhouette: .sneakers, label: "Cream Gum Trainers", hex: "#EFE8DD")
+                ],
+                bags: [
+                    WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Leather Tote", hex: "#C48A69")
+                ],
+                accents: [nil],
+                swatches: ["#9CAF96", "#FBF5EC", "#C48A69"],
+                notes: [
+                    "Soft sage knitwear and warm champagne satin flatter golden and olive undertones without harsh contrast.",
+                    "Finish with cognac leather and espresso loafers to echo warm undertones effortlessly."
+                ]
+            )
+        }
+
+        // Terracotta & Cream (Tan Warm / Light Warm sunlit glow)
+        if key.contains("terracotta") {
+            return WardrobeLookFormula(
+                tops: [
+                    WardrobeGarmentSpec(silhouette: .blazer, label: "Camel Linen Blazer", hex: "#C48A69"),
+                    WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Warm Linen Shirt", hex: "#FBF5EC")
+                ],
+                bottoms: [
+                    WardrobeGarmentSpec(silhouette: .skirt, label: "Champagne Midi", hex: "#EED5C8"),
+                    WardrobeGarmentSpec(silhouette: .denim, label: "Vintage Straight Jean", hex: "#3E6FE3")
+                ],
+                shoes: [
+                    WardrobeGarmentSpec(silhouette: .loafers, label: "Penny Loafers", hex: "#3D2B24"),
+                    WardrobeGarmentSpec(silhouette: .sneakers, label: "Retro Gum Trainers", hex: "#EFE8DD")
+                ],
+                bags: [
+                    WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Carryall", hex: "#C48A69")
+                ],
+                accents: [
+                    WardrobeGarmentSpec(silhouette: .silkScarf, label: "Terracotta Silk Scarf", hex: "#E0533C"),
+                    nil
+                ],
+                swatches: ["#E0533C", "#FBF5EC", "#C48A69"],
+                notes: [
+                    "Knot a sunlit terracotta scarf beside warm cream shirting to make golden and bronze skin tones glow.",
+                    "Camel tailoring and warm rust tones bring instant warmth with zero effort."
+                ]
+            )
+        }
+
+        // Olive & Espresso (Medium Olive / Tan Golden earthy polish)
+        if key.contains("olive") && key.contains("espresso") {
+            return WardrobeLookFormula(
+                tops: [
+                    WardrobeGarmentSpec(silhouette: .blazer, label: "Camel Linen Blazer", hex: "#C48A69"),
+                    WardrobeGarmentSpec(silhouette: .knitSweater, label: "Oatmeal Ribbed Knit", hex: "#EFE8DD")
+                ],
+                bottoms: [
+                    WardrobeGarmentSpec(silhouette: .cargoTrousers, label: "Olive Utility Pant", hex: "#6F7354"),
+                    WardrobeGarmentSpec(silhouette: .slipDress, label: "Espresso Silk Slip", hex: "#4A322B")
+                ],
+                shoes: [
+                    WardrobeGarmentSpec(silhouette: .loafers, label: "Espresso Loafers", hex: "#3D2B24"),
+                    WardrobeGarmentSpec(silhouette: .ankleBoots, label: "Chelsea Boots", hex: "#1F2436")
+                ],
+                bags: [
+                    WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Leather Tote", hex: "#C48A69")
+                ],
+                accents: [nil],
+                swatches: ["#6F7354", "#4A322B", "#C48A69"],
+                notes: [
+                    "Muted olive and deep espresso harmonize seamlessly with olive and toasted almond skin tones.",
+                    "Layer warm camel linen over earthy olive tailoring for grounded everyday polish."
+                ]
+            )
+        }
+
+        // Cobalt & Crisp White (Deep Rich / Fair Cool radiant high-contrast)
+        if key.contains("cobalt") && key.contains("white") {
+            return WardrobeLookFormula(
+                tops: [
+                    WardrobeGarmentSpec(silhouette: .tee, label: "Crisp Boxy White Tee", hex: "#FFFFFF"),
+                    WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Optic White Poplin", hex: "#FFFFFF")
+                ],
+                bottoms: [
+                    WardrobeGarmentSpec(silhouette: .denim, label: "Cobalt Straight Denim", hex: "#3E6FE3"),
+                    WardrobeGarmentSpec(silhouette: .trousers, label: "Pleated Navy Pant", hex: "#1F2436")
+                ],
+                shoes: [
+                    WardrobeGarmentSpec(silhouette: .sneakers, label: "Clean Gum Trainers", hex: "#EFE8DD"),
+                    WardrobeGarmentSpec(silhouette: .ankleBoots, label: "Sleek Ankle Boots", hex: "#1F2436")
+                ],
+                bags: [
+                    WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Sculpted Crescent", hex: "#1F2436")
+                ],
+                accents: [
+                    WardrobeGarmentSpec(silhouette: .sunglasses, label: "90s Oval Frames", hex: "#1F2436"),
+                    nil
+                ],
+                swatches: ["#3E6FE3", "#FFFFFF", "#1F2436"],
+                notes: [
+                    "Bright optic white paired with rich cobalt denim delivers radiant clarity on deep and cool skin tones.",
+                    "Crisp high-contrast basics stay effortless with clean retro trainers and sculptural black leather."
+                ]
+            )
+        }
+
+        // Warm Editorial / Custom User Options
         return customLookFormula(for: option, category: category)
     }
 
@@ -917,7 +1058,12 @@ enum StylePresets {
                 StyleOption(title: "Studio Athleisure", isEnabled: false, tags: ["Sporty", "Off-Duty", "Easy"], symbolName: "figure.walk"),
                 StyleOption(title: "Soft Pastel", isEnabled: false, tags: ["Airy", "Fresh", "Romantic"], symbolName: "sparkles"),
                 StyleOption(title: "Riviera Scarf Edit", isEnabled: false, tags: ["Silk", "Chic", "Warm"], symbolName: "wind"),
-                StyleOption(title: "Gallery Minimal", isEnabled: false, tags: ["Clean", "Sculpted", "Modern"], symbolName: "rectangle.portrait.fill")
+                StyleOption(title: "Gallery Minimal", isEnabled: false, tags: ["Clean", "Sculpted", "Modern"], symbolName: "rectangle.portrait.fill"),
+                StyleOption(title: "Berry & Poplin Edit", isEnabled: false, tags: ["Cool Tone", "Crisp", "Tailored"], symbolName: "drop.fill"),
+                StyleOption(title: "Ivory & Sage Layer", isEnabled: false, tags: ["Warm Tone", "Soft", "Fresh"], symbolName: "leaf.fill"),
+                StyleOption(title: "Terracotta & Cream", isEnabled: false, tags: ["Sunlit", "Golden", "Warm"], symbolName: "sun.max.fill"),
+                StyleOption(title: "Olive & Espresso", isEnabled: false, tags: ["Olive Tone", "Earthy", "Polished"], symbolName: "tree.fill"),
+                StyleOption(title: "Cobalt & Crisp White", isEnabled: false, tags: ["Contrast", "Radiant", "Clean"], symbolName: "sparkles")
             ]
 
         case .vibe:
@@ -956,5 +1102,291 @@ enum StylePresets {
 
     static var allDefaults: [StyleCategory: [StyleOption]] {
         Dictionary(uniqueKeysWithValues: StyleCategory.allCases.map { ($0, defaults(for: $0)) })
+    }
+}
+
+// MARK: - Manual Skin Tone Outfit Advisor
+
+/// General manual skin-tone & undertone profiles for personalized outfit suggestions.
+enum SkinToneCategory: String, CaseIterable, Identifiable, Codable {
+    case fairCool = "Fair Cool"
+    case lightWarm = "Light Warm"
+    case mediumOlive = "Medium Olive"
+    case tanGolden = "Tan Golden"
+    case deepRich = "Deep Rich"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .fairCool: return "Fair · Cool"
+        case .lightWarm: return "Light · Warm"
+        case .mediumOlive: return "Medium · Olive"
+        case .tanGolden: return "Tan · Golden"
+        case .deepRich: return "Deep · Rich"
+        }
+    }
+
+    var shortLabel: String { rawValue }
+
+    var undertoneSummary: String {
+        switch self {
+        case .fairCool: return "Rosy or porcelain undertone"
+        case .lightWarm: return "Peachy or golden ivory undertone"
+        case .mediumOlive: return "Balanced olive or toasted almond"
+        case .tanGolden: return "Amber, honey, or warm bronze"
+        case .deepRich: return "Espresso, plum, or rich mahogany"
+        }
+    }
+
+    var swatchHex: String {
+        switch self {
+        case .fairCool: return "#F5D9CE"
+        case .lightWarm: return "#E8C2A2"
+        case .mediumOlive: return "#C99E76"
+        case .tanGolden: return "#A6754F"
+        case .deepRich: return "#6D4735"
+        }
+    }
+
+    var bestColorCue: String {
+        switch self {
+        case .fairCool:
+            return "Crisp white, navy, berry, cool denim & silver hardware"
+        case .lightWarm:
+            return "Warm ivory, camel, soft sage, terracotta & gold accents"
+        case .mediumOlive:
+            return "Olive, espresso, oatmeal cream, cognac & brushed brass"
+        case .tanGolden:
+            return "Cream, terracotta rust, satin champagne, caramel & gold"
+        case .deepRich:
+            return "Bright white, cobalt denim, oxblood, charcoal & bold contrast"
+        }
+    }
+
+    var flatteringSwatches: [String] {
+        switch self {
+        case .fairCool: return ["#FFFFFF", "#1F2436", "#6B2D38", "#3E6FE3"]
+        case .lightWarm: return ["#FBF5EC", "#D6C5AD", "#9CAF96", "#C48A69"]
+        case .mediumOlive: return ["#6F7354", "#4A322B", "#EFE8DD", "#C48A69"]
+        case .tanGolden: return ["#FBF5EC", "#E0533C", "#C48A69", "#EED5C8"]
+        case .deepRich: return ["#FFFFFF", "#3E6FE3", "#6B2D38", "#1F2436"]
+        }
+    }
+}
+
+enum StyleOccasion: String, CaseIterable, Identifiable {
+    case all = "Any Mood"
+    case work = "Work & Polish"
+    case casual = "Casual & Easy"
+    case evening = "Evening"
+
+    var id: String { rawValue }
+}
+
+struct SkinToneRecommendation: Identifiable, Equatable {
+    let id: UUID
+    let option: StyleOption
+    let category: StyleCategory
+    let occasion: StyleOccasion
+    let whyItWorks: String
+    let board: EditorialLookBoard
+
+    init(
+        option: StyleOption,
+        category: StyleCategory = .dailyOutfit,
+        occasion: StyleOccasion,
+        whyItWorks: String
+    ) {
+        self.id = option.id
+        self.option = option
+        self.category = category
+        self.occasion = occasion
+        self.whyItWorks = whyItWorks
+        self.board = EditorialLookBoard.board(for: option, category: category)
+    }
+}
+
+enum SkinToneAdvisor {
+    private struct CuratedMatch {
+        let title: String
+        let occasion: StyleOccasion
+        let reason: String
+    }
+
+    private static let catalog: [SkinToneCategory: [CuratedMatch]] = [
+        .fairCool: [
+            CuratedMatch(
+                title: "Berry & Poplin Edit",
+                occasion: .work,
+                reason: "Crisp optic white and navy lift cool undertones, while oxblood flats add rich berry contrast."
+            ),
+            CuratedMatch(
+                title: "Cobalt & Crisp White",
+                occasion: .casual,
+                reason: "Bright white and cobalt denim bring instant clarity without washing out porcelain skin."
+            ),
+            CuratedMatch(
+                title: "Minimalist Black",
+                occasion: .work,
+                reason: "Architectural black tailoring and sharp poplin create a clean, high-clarity frame."
+            ),
+            CuratedMatch(
+                title: "City Moto",
+                occasion: .evening,
+                reason: "Cool black calfskin and straight denim complement rosy undertones cleanly."
+            )
+        ],
+        .lightWarm: [
+            CuratedMatch(
+                title: "Ivory & Sage Layer",
+                occasion: .work,
+                reason: "Muted sage knitwear and warm ivory brighten peachy undertones softly without harshness."
+            ),
+            CuratedMatch(
+                title: "Terracotta & Cream",
+                occasion: .casual,
+                reason: "Sunlit terracotta and camel tailoring bring out golden warmth in light complexions."
+            ),
+            CuratedMatch(
+                title: "Parisian Trench",
+                occasion: .work,
+                reason: "Stone beige trench tones and cognac leather echo warm ivory skin effortlessly."
+            ),
+            CuratedMatch(
+                title: "Silk Slip Evening",
+                occasion: .evening,
+                reason: "Warm espresso satin and linen camel layering feel softer and richer than stark black."
+            )
+        ],
+        .mediumOlive: [
+            CuratedMatch(
+                title: "Olive & Espresso",
+                occasion: .work,
+                reason: "Earthy olive and deep espresso pair seamlessly with neutral-warm olive undertones."
+            ),
+            CuratedMatch(
+                title: "Ivory & Sage Layer",
+                occasion: .casual,
+                reason: "Soft sage green and warm cream amplify natural olive radiance without yellowing."
+            ),
+            CuratedMatch(
+                title: "Casual Chic",
+                occasion: .work,
+                reason: "Camel blazer tailoring over warm poplin keeps medium-olive skin luminous."
+            ),
+            CuratedMatch(
+                title: "Silk Slip Evening",
+                occasion: .evening,
+                reason: "Espresso bias silk and oxblood accessories bring rich evening warmth."
+            )
+        ],
+        .tanGolden: [
+            CuratedMatch(
+                title: "Terracotta & Cream",
+                occasion: .casual,
+                reason: "Warm cream and burnt terracotta make honey and golden-bronze undertones glow."
+            ),
+            CuratedMatch(
+                title: "Olive & Espresso",
+                occasion: .work,
+                reason: "Rich espresso, camel linen, and olive tailoring complement warm bronze depth."
+            ),
+            CuratedMatch(
+                title: "Coastal Linen",
+                occasion: .casual,
+                reason: "Airy white shirting against warm caramel leather creates sunlit contrast."
+            ),
+            CuratedMatch(
+                title: "Silk Slip Evening",
+                occasion: .evening,
+                reason: "Champagne satin and warm leather highlight golden warmth after dusk."
+            )
+        ],
+        .deepRich: [
+            CuratedMatch(
+                title: "Cobalt & Crisp White",
+                occasion: .casual,
+                reason: "Optic white and vibrant cobalt denim pop boldly against deep, rich complexions."
+            ),
+            CuratedMatch(
+                title: "Berry & Poplin Edit",
+                occasion: .work,
+                reason: "Crisp white shirting and deep oxblood bring luminous high-contrast polish."
+            ),
+            CuratedMatch(
+                title: "Terracotta & Cream",
+                occasion: .casual,
+                reason: "Rich terracotta rust and warm cream illuminate deep undertones with warm vibrancy."
+            ),
+            CuratedMatch(
+                title: "Silk Slip Evening",
+                occasion: .evening,
+                reason: "Champagne satin and deep oxblood leather create radiant evening contrast."
+            )
+        ]
+    ]
+
+    static func recommendations(
+        for tone: SkinToneCategory,
+        occasion: StyleOccasion = .all,
+        availableOptions: [StyleOption] = StylePresets.defaults(for: .dailyOutfit)
+    ) -> [SkinToneRecommendation] {
+        let entries = catalog[tone] ?? []
+        let filtered = occasion == .all ? entries : entries.filter { $0.occasion == occasion }
+        let source = filtered.isEmpty ? entries : filtered
+
+        return source.map { item in
+            let resolvedOption = availableOptions.first(where: {
+                $0.title.caseInsensitiveCompare(item.title) == .orderedSame
+            }) ?? StyleOption(title: item.title, isEnabled: true, tags: ["Tone Match", item.occasion.rawValue], symbolName: "sparkles")
+
+            return SkinToneRecommendation(
+                option: resolvedOption,
+                category: .dailyOutfit,
+                occasion: item.occasion,
+                whyItWorks: item.reason
+            )
+        }
+    }
+
+    static func recommendedTitles(for tone: SkinToneCategory) -> Set<String> {
+        Set((catalog[tone] ?? []).map { $0.title.lowercased() })
+    }
+
+    static func matchNote(for optionTitle: String, tone: SkinToneCategory) -> (isStrongMatch: Bool, badge: String, tip: String) {
+        let entries = catalog[tone] ?? []
+        if let matched = entries.first(where: { $0.title.caseInsensitiveCompare(optionTitle) == .orderedSame }) {
+            return (true, "\(tone.shortLabel.uppercased()) MATCH", matched.reason)
+        }
+
+        let lower = optionTitle.lowercased()
+        switch tone {
+        case .fairCool:
+            if lower.contains("black") || lower.contains("navy") || lower.contains("denim") || lower.contains("slate") || lower.contains("blush") || lower.contains("burgundy") {
+                return (true, "COOL TONE MATCH", "Crisp cool contrast flatters fair rosy undertones—add silver or white poplin near your collar.")
+            }
+            return (false, "STYLING TIP", "Pair warm pieces with crisp white shirting or cool denim near your face to balance fair cool undertones.")
+        case .lightWarm:
+            if lower.contains("trench") || lower.contains("camel") || lower.contains("cream") || lower.contains("sage") || lower.contains("knit") || lower.contains("sand") {
+                return (true, "WARM TONE MATCH", "Soft warm neutrals and sage tones brighten golden-peach undertones naturally.")
+            }
+            return (false, "STYLING TIP", "Swap stark white for warm ivory or layer a camel blazer over darker pieces to keep light warm skin glowing.")
+        case .mediumOlive:
+            if lower.contains("olive") || lower.contains("espresso") || lower.contains("sage") || lower.contains("casual") || lower.contains("linen") || lower.contains("oatmeal") {
+                return (true, "OLIVE TONE MATCH", "Earthy olive, espresso, and creamy neutrals blend seamlessly with olive undertones.")
+            }
+            return (false, "STYLING TIP", "Anchor bright or cool shades with cognac leather, espresso shoes, or brushed gold accessories.")
+        case .tanGolden:
+            if lower.contains("terracotta") || lower.contains("camel") || lower.contains("butter") || lower.contains("coastal") || lower.contains("riviera") || lower.contains("sand") {
+                return (true, "GOLDEN TONE MATCH", "Warm cream, sunlit rust, and caramel leather bring out rich golden undertones.")
+            }
+            return (false, "STYLING TIP", "Add warm ivory, champagne satin, or a printed silk scarf near your neckline to echo golden warmth.")
+        case .deepRich:
+            if lower.contains("white") || lower.contains("burgundy") || lower.contains("denim") || lower.contains("coastal") || lower.contains("espresso") || lower.contains("slip") {
+                return (true, "RICH TONE MATCH", "Crisp contrast and jewel-like oxblood or cobalt hues shine on deep complexions.")
+            }
+            return (false, "STYLING TIP", "Bring bright cream, cobalt denim, or rich oxblood leather into the mix for luminous contrast.")
+        }
     }
 }

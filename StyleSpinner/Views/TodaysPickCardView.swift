@@ -17,8 +17,10 @@ struct TodaysPickCardView: View {
     var isLockedPick: Bool = true
     let isSaved: Bool
     let isLoggedToday: Bool
+    var skinTone: SkinToneCategory? = nil
     var isImportingPhoto: Bool = false
     var customImageProvider: ((String) -> UIImage?)? = nil
+    var onTapSkinTone: (() -> Void)? = nil
     var onRestyle: (() -> Void)? = nil
     var onImportPhotoData: ((Data) -> Void)? = nil
     var onRemoveCustomPiece: ((UUID) -> Void)? = nil
@@ -103,6 +105,55 @@ struct TodaysPickCardView: View {
                         .foregroundStyle(StyleTheme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 2)
+
+                    if let skinTone {
+                        let toneAdvice = SkinToneAdvisor.matchNote(for: pick.title, tone: skinTone)
+                        Button {
+                            onTapSkinTone?()
+                        } label: {
+                            HStack(alignment: .top, spacing: 10) {
+                                Circle()
+                                    .fill(Color(hex: skinTone.swatchHex))
+                                    .frame(width: 22, height: 22)
+                                    .overlay(
+                                        Circle()
+                                            .stroke(StyleTheme.specimenInk.opacity(0.25), lineWidth: 1.0)
+                                    )
+                                    .padding(.top, 1)
+
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(toneAdvice.badge)
+                                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                        .tracking(0.9)
+                                        .foregroundStyle(StyleTheme.specimenInk)
+
+                                    Text(toneAdvice.tip)
+                                        .font(.system(size: 12.5, weight: .medium, design: .rounded))
+                                        .foregroundStyle(StyleTheme.primaryText)
+                                        .multilineTextAlignment(.leading)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+
+                                Spacer(minLength: 4)
+
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(StyleTheme.secondaryText)
+                                    .padding(.top, 4)
+                            }
+                            .padding(11)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(toneAdvice.isStrongMatch ? StyleTheme.pastelMint.opacity(0.36) : StyleTheme.pastelYellow.opacity(0.38))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(StyleTheme.border, lineWidth: 0.65)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
 
                     HStack(spacing: 10) {
                         Button(action: onWearToday) {
@@ -273,6 +324,7 @@ struct TodaysPickCardView: View {
             isSpinning: false,
             isSaved: false,
             isLoggedToday: false,
+            skinTone: .lightWarm,
             onRestyle: {},
             onImportPhotoData: { _ in },
             onToggleSave: {},

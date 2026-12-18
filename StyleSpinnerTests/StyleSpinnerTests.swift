@@ -218,4 +218,43 @@ struct StyleSpinnerTests {
         #expect(trenchBoard.pieces.contains(where: { $0.silhouette == .silkScarf }))
         #expect(!trenchBoard.pieces.contains(where: { $0.silhouette == .sunglasses }))
     }
+
+    @Test func skinToneRecommendationsPersistAndLoadCuratedDialMix() {
+        let suiteName = "StyleSpinnerTests.SkinTone.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let closetDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("StyleSpinnerClosetTests.\(UUID().uuidString)", isDirectory: true)
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: closetDir)
+        }
+
+        let store1 = StyleStore(userDefaults: defaults, closetDirectoryURL: closetDir)
+        #expect(store1.selectedSkinTone == nil)
+
+        store1.setSkinTone(.tanGolden)
+        let store2 = StyleStore(userDefaults: defaults, closetDirectoryURL: closetDir)
+        #expect(store2.selectedSkinTone == .tanGolden)
+
+        for tone in SkinToneCategory.allCases {
+            let recs = store2.recommendedOutfits(for: tone)
+            #expect(recs.count >= 3)
+            for rec in recs {
+                #expect(rec.board.pieces.count >= 4)
+                #expect(!rec.whyItWorks.isEmpty)
+            }
+        }
+
+        let tanRecs = store2.recommendedOutfits(for: .tanGolden, occasion: .casual)
+        #expect(!tanRecs.isEmpty)
+        if let first = tanRecs.first {
+            store2.applySkinToneRecommendation(first)
+            #expect(store2.currentPick?.title == first.option.title)
+        }
+
+        store2.loadToneCuratedMixOnDial(for: .fairCool)
+        #expect(store2.selectedCategory == .dailyOutfit)
+        #expect(store2.activeOptions.count >= StyleStore.minimumActiveOptions)
+        #expect(store2.activeOptions.contains(where: { $0.title == "Berry & Poplin Edit" }))
+    }
 }
