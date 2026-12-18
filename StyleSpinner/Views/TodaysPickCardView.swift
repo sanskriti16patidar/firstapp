@@ -17,15 +17,49 @@ struct TodaysPickCardView: View {
     var isLockedPick: Bool = true
     let isSaved: Bool
     let isLoggedToday: Bool
-    var skinTone: SkinToneCategory? = nil
     var isImportingPhoto: Bool = false
     var customImageProvider: ((String) -> UIImage?)? = nil
-    var onTapSkinTone: (() -> Void)? = nil
     var onRestyle: (() -> Void)? = nil
     var onImportPhotoData: ((Data) -> Void)? = nil
     var onRemoveCustomPiece: ((UUID) -> Void)? = nil
     let onToggleSave: () -> Void
     let onWearToday: () -> Void
+
+    @State private var previewMode: LookPreviewMode
+
+    init(
+        category: StyleCategory,
+        pick: StyleOption?,
+        board: EditorialLookBoard?,
+        isSpinning: Bool,
+        isLockedPick: Bool = true,
+        isSaved: Bool,
+        isLoggedToday: Bool,
+        isImportingPhoto: Bool = false,
+        initialPreviewMode: LookPreviewMode = .flatLay,
+        customImageProvider: ((String) -> UIImage?)? = nil,
+        onRestyle: (() -> Void)? = nil,
+        onImportPhotoData: ((Data) -> Void)? = nil,
+        onRemoveCustomPiece: ((UUID) -> Void)? = nil,
+        onToggleSave: @escaping () -> Void,
+        onWearToday: @escaping () -> Void
+    ) {
+        self.category = category
+        self.pick = pick
+        self.board = board
+        self.isSpinning = isSpinning
+        self.isLockedPick = isLockedPick
+        self.isSaved = isSaved
+        self.isLoggedToday = isLoggedToday
+        self.isImportingPhoto = isImportingPhoto
+        self.customImageProvider = customImageProvider
+        self.onRestyle = onRestyle
+        self.onImportPhotoData = onImportPhotoData
+        self.onRemoveCustomPiece = onRemoveCustomPiece
+        self.onToggleSave = onToggleSave
+        self.onWearToday = onWearToday
+        _previewMode = State(initialValue: initialPreviewMode)
+    }
 
     private var displayedTags: [String] {
         let tags = pick?.tags ?? ["Curated", "Effortless", "Ready"]
@@ -86,17 +120,31 @@ struct TodaysPickCardView: View {
                     }
                 }
 
-                // Interactive Studio Flat-Lay Collage + Editorial Note + Actions
+                // Interactive Studio Flat-Lay Collage OR On-Model Preview + Editorial Note + Actions
                 if let pick, let board, !isSpinning {
-                    FlatLayCollageCanvas(
-                        board: board,
-                        boardID: pick.id,
-                        isImportingPhoto: isImportingPhoto,
-                        customImageProvider: customImageProvider,
-                        onRestyle: onRestyle,
-                        onImportPhotoData: onImportPhotoData,
-                        onRemoveCustomPiece: onRemoveCustomPiece
-                    )
+                    previewModeSwitcher
+
+                    Group {
+                        switch previewMode {
+                        case .flatLay:
+                            FlatLayCollageCanvas(
+                                board: board,
+                                boardID: pick.id,
+                                isImportingPhoto: isImportingPhoto,
+                                customImageProvider: customImageProvider,
+                                onRestyle: onRestyle,
+                                onImportPhotoData: onImportPhotoData,
+                                onRemoveCustomPiece: onRemoveCustomPiece
+                            )
+                        case .onModel:
+                            ModelLookPreviewView(
+                                title: pick.title,
+                                board: board,
+                                customImageProvider: customImageProvider,
+                                onRestyle: onRestyle
+                            )
+                        }
+                    }
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
 
                     Text("“\(board.stylistNote)”")
@@ -105,55 +153,6 @@ struct TodaysPickCardView: View {
                         .foregroundStyle(StyleTheme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 2)
-
-                    if let skinTone {
-                        let toneAdvice = SkinToneAdvisor.matchNote(for: pick.title, tone: skinTone)
-                        Button {
-                            onTapSkinTone?()
-                        } label: {
-                            HStack(alignment: .top, spacing: 10) {
-                                Circle()
-                                    .fill(Color(hex: skinTone.swatchHex))
-                                    .frame(width: 22, height: 22)
-                                    .overlay(
-                                        Circle()
-                                            .stroke(StyleTheme.specimenInk.opacity(0.25), lineWidth: 1.0)
-                                    )
-                                    .padding(.top, 1)
-
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(toneAdvice.badge)
-                                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                                        .tracking(0.9)
-                                        .foregroundStyle(StyleTheme.specimenInk)
-
-                                    Text(toneAdvice.tip)
-                                        .font(.system(size: 12.5, weight: .medium, design: .rounded))
-                                        .foregroundStyle(StyleTheme.primaryText)
-                                        .multilineTextAlignment(.leading)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-
-                                Spacer(minLength: 4)
-
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundStyle(StyleTheme.secondaryText)
-                                    .padding(.top, 4)
-                            }
-                            .padding(11)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(toneAdvice.isStrongMatch ? StyleTheme.pastelMint.opacity(0.36) : StyleTheme.pastelYellow.opacity(0.38))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .stroke(StyleTheme.border, lineWidth: 0.65)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                    }
 
                     HStack(spacing: 10) {
                         Button(action: onWearToday) {
@@ -312,9 +311,41 @@ struct TodaysPickCardView: View {
         }
         .clipped()
     }
+
+    private var previewModeSwitcher: some View {
+        HStack(spacing: 6) {
+            ForEach(LookPreviewMode.allCases) { mode in
+                let isSelected = previewMode == mode
+
+                Button {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
+                        previewMode = mode
+                    }
+                } label: {
+                    HStack(spacing: 5.5) {
+                        Image(systemName: mode.symbolName)
+                            .font(.system(size: 11, weight: .semibold))
+                        Text(mode.rawValue)
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    }
+                    .foregroundStyle(isSelected ? Color.white : StyleTheme.secondaryText)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(
+                        Capsule()
+                            .fill(isSelected ? StyleTheme.specimenInk : Color.clear)
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(4)
+        .background(Capsule().fill(StyleTheme.subtleSurface))
+        .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.65))
+    }
 }
 
-#Preview("Parisian Trench (With Scarf)") {
+#Preview("Parisian Trench (Flat-Lay)") {
     let sample = StylePresets.defaults(for: .dailyOutfit)[1]
     ScrollView {
         TodaysPickCardView(
@@ -324,7 +355,6 @@ struct TodaysPickCardView: View {
             isSpinning: false,
             isSaved: false,
             isLoggedToday: false,
-            skinTone: .lightWarm,
             onRestyle: {},
             onImportPhotoData: { _ in },
             onToggleSave: {},
@@ -336,8 +366,8 @@ struct TodaysPickCardView: View {
     .preferredColorScheme(.light)
 }
 
-#Preview("Silk Slip Evening (Clean 4-Piece)") {
-    let sample = StylePresets.defaults(for: .dailyOutfit)[4]
+#Preview("Casual Chic (On Model Full Card)") {
+    let sample = StylePresets.defaults(for: .dailyOutfit)[0]
     ScrollView {
         TodaysPickCardView(
             category: .dailyOutfit,
@@ -346,6 +376,7 @@ struct TodaysPickCardView: View {
             isSpinning: false,
             isSaved: true,
             isLoggedToday: false,
+            initialPreviewMode: .onModel,
             onRestyle: {},
             onImportPhotoData: { _ in },
             onToggleSave: {},

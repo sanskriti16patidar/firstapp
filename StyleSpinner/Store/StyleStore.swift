@@ -28,10 +28,8 @@ final class StyleStore {
     var loggedDays: [String: LoggedDayLook] = [:]
     var closetPieces: [ClosetPhotoPiece] = []
     var pinnedPiecesByLookKey: [String: [ClosetPhotoPiece]] = [:]
-    var selectedSkinTone: SkinToneCategory? = nil
     var showLookbookSheet: Bool = false
     var showCustomizeSheet: Bool = false
-    var showSkinToneSheet: Bool = false
     var isImportingPhoto: Bool = false
 
     // MARK: - Constants & Persistence
@@ -47,7 +45,6 @@ final class StyleStore {
     private let loggedDaysKey = "StyleSpinner.loggedDays.v1"
     private let closetPiecesKey = "StyleSpinner.closetPieces.v1"
     private let pinnedPiecesKey = "StyleSpinner.pinnedPieces.v1"
-    private let skinToneKey = "StyleSpinner.skinTone.v1"
 
     private var spinTask: Task<Void, Never>?
     private var guardrailTask: Task<Void, Never>?
@@ -68,9 +65,6 @@ final class StyleStore {
         self.loggedDays = Self.loadJSON(from: userDefaults, key: "StyleSpinner.loggedDays.v1", defaultValue: [:])
         self.closetPieces = Self.loadJSON(from: userDefaults, key: "StyleSpinner.closetPieces.v1", defaultValue: [])
         self.pinnedPiecesByLookKey = Self.loadJSON(from: userDefaults, key: "StyleSpinner.pinnedPieces.v1", defaultValue: [:])
-        if let rawTone = userDefaults.string(forKey: "StyleSpinner.skinTone.v1") {
-            self.selectedSkinTone = SkinToneCategory(rawValue: rawTone)
-        }
     }
 
     // MARK: - Derived Properties
@@ -169,7 +163,8 @@ final class StyleStore {
         return EditorialLookBoard(
             stylistNote: base.stylistNote,
             swatches: base.swatches,
-            pieces: base.pieces + extraPieces
+            pieces: base.pieces + extraPieces,
+            modelLookAssetName: base.modelLookAssetName
         )
     }
 
@@ -601,77 +596,6 @@ final class StyleStore {
         triggerNotification(type: .success)
     }
 
-    // MARK: - Manual Skin Tone Suggestions
-
-    func setSkinTone(_ tone: SkinToneCategory?) {
-        selectedSkinTone = tone
-        if let tone {
-            userDefaults.set(tone.rawValue, forKey: skinToneKey)
-        } else {
-            userDefaults.removeObject(forKey: skinToneKey)
-        }
-        triggerImpact(style: .light)
-    }
-
-    func recommendedOutfits(for tone: SkinToneCategory, occasion: StyleOccasion = .all) -> [SkinToneRecommendation] {
-        let options = optionsByCategory[.dailyOutfit] ?? StylePresets.defaults(for: .dailyOutfit)
-        return SkinToneAdvisor.recommendations(for: tone, occasion: occasion, availableOptions: options)
-    }
-
-    /// Selects a recommended outfit directly onto the Today's Pick spread and rotates the dial to match.
-    func applySkinToneRecommendation(_ recommendation: SkinToneRecommendation) {
-        cancelPendingSpin()
-        selectedCategory = recommendation.category
-
-        var options = optionsByCategory[recommendation.category] ?? StylePresets.defaults(for: recommendation.category)
-        if let idx = options.firstIndex(where: { $0.title.caseInsensitiveCompare(recommendation.option.title) == .orderedSame }) {
-            options[idx].isEnabled = true
-            optionsByCategory[recommendation.category] = options
-            currentPickByCategory[recommendation.category] = options[idx]
-        } else {
-            var added = recommendation.option
-            added.isEnabled = true
-            options.append(added)
-            optionsByCategory[recommendation.category] = options
-            currentPickByCategory[recommendation.category] = added
-        }
-
-        let enabled = options.filter(\.isEnabled)
-        if let sliceIdx = enabled.firstIndex(where: { $0.title.caseInsensitiveCompare(recommendation.option.title) == .orderedSame }),
-           !enabled.isEmpty {
-            let sliceAngle = 360.0 / Double(enabled.count)
-            wheelRotation = -(Double(sliceIdx) + 0.5) * sliceAngle
-        }
-
-        persistOptions()
-        triggerImpact(style: .medium)
-    }
-
-    /// Loads only the best-matched outfits for the chosen skin tone onto the Daily Outfit dial.
-    func loadToneCuratedMixOnDial(for tone: SkinToneCategory) {
-        cancelPendingSpin()
-        selectedCategory = .dailyOutfit
-        var options = optionsByCategory[.dailyOutfit] ?? StylePresets.defaults(for: .dailyOutfit)
-        let matchedTitles = SkinToneAdvisor.recommendedTitles(for: tone)
-
-        for idx in options.indices {
-            let titleKey = options[idx].title.lowercased()
-            options[idx].isEnabled = matchedTitles.contains(titleKey)
-        }
-
-        // Ensure at least minimumActiveOptions remain active
-        if options.filter(\.isEnabled).count < Self.minimumActiveOptions {
-            for idx in options.indices where options.filter(\.isEnabled).count < Self.minimumActiveOptions {
-                options[idx].isEnabled = true
-            }
-        }
-
-        optionsByCategory[.dailyOutfit] = options
-        currentPickByCategory[.dailyOutfit] = nil
-        persistOptions()
-        triggerNotification(type: .success)
-    }
-
     // MARK: - Private Helpers
 
     private static func defaultClosetDirectoryURL() -> URL {
@@ -735,15 +659,7 @@ final class StyleStore {
             for category in StyleCategory.allCases {
                 if let saved = decoded[category.rawValue],
                    saved.filter(\.isEnabled).count >= minimumActiveOptions {
-                    var merged = saved
-                    for preset in StylePresets.defaults(for: category) {
-                        if !merged.contains(where: { $0.title.caseInsensitiveCompare(preset.title) == .orderedSame }) {
-                            var disabledPreset = preset
-                            disabledPreset.isEnabled = false
-                            merged.append(disabledPreset)
-                        }
-                    }
-                    result[category] = merged
+                    result[category] = saved
                 }
             }
             return result

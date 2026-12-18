@@ -50,13 +50,9 @@ struct ContentView: View {
                         isLockedPick: store.currentPick != nil,
                         isSaved: store.isCurrentPickSaved,
                         isLoggedToday: store.isCurrentPickLoggedToday,
-                        skinTone: store.selectedSkinTone,
                         isImportingPhoto: store.isImportingPhoto,
                         customImageProvider: { fileName in
                             store.closetImage(for: fileName)
-                        },
-                        onTapSkinTone: {
-                            store.showSkinToneSheet = true
                         },
                         onRestyle: {
                             store.restyleCurrentBoard()
@@ -89,9 +85,6 @@ struct ContentView: View {
         .sheet(isPresented: $store.showCustomizeSheet) {
             CustomizeOptionsSheet(store: store)
         }
-        .sheet(isPresented: $store.showSkinToneSheet) {
-            SkinToneAdvisorSheet(store: store)
-        }
         .onAppear {
             if let restored = StyleCategory(rawValue: savedCategoryRawValue) {
                 store.selectedCategory = restored
@@ -108,42 +101,15 @@ struct ContentView: View {
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 8) {
-                Button {
-                    store.showSkinToneSheet = true
-                } label: {
-                    HStack(spacing: 7) {
-                        if let tone = store.selectedSkinTone {
-                            Circle()
-                                .fill(Color(hex: tone.swatchHex))
-                                .frame(width: 22, height: 22)
-                                .overlay(
-                                    Circle()
-                                        .stroke(StyleTheme.specimenInk.opacity(0.25), lineWidth: 1.0)
-                                )
-                        } else {
-                            ZStack {
-                                Circle()
-                                    .fill(StyleTheme.pastelYellow)
-                                    .frame(width: 24, height: 24)
+                ZStack {
+                    Circle()
+                        .fill(StyleTheme.pastelYellow)
+                        .frame(width: 34, height: 34)
 
-                                Image(systemName: "sparkles")
-                                    .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(StyleTheme.specimenInk)
-                            }
-                        }
-
-                        Text(store.selectedSkinTone?.shortLabel ?? "Tone Match")
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(StyleTheme.primaryText)
-                    }
-                    .padding(.leading, 6)
-                    .padding(.trailing, 11)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(StyleTheme.cardBackground))
-                    .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(StyleTheme.specimenInk)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Open skin tone outfit advisor")
 
                 Spacer()
 
