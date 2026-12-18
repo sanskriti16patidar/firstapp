@@ -28,6 +28,7 @@ final class StyleStore {
     var loggedDays: [String: LoggedDayLook] = [:]
     var closetPieces: [ClosetPhotoPiece] = []
     var pinnedPiecesByLookKey: [String: [ClosetPhotoPiece]] = [:]
+    var modelPlacementByPieceID: [String: ModelOverlayPlacement] = [:]
     var showLookbookSheet: Bool = false
     var showCustomizeSheet: Bool = false
     var isImportingPhoto: Bool = false
@@ -45,6 +46,7 @@ final class StyleStore {
     private let loggedDaysKey = "StyleSpinner.loggedDays.v1"
     private let closetPiecesKey = "StyleSpinner.closetPieces.v1"
     private let pinnedPiecesKey = "StyleSpinner.pinnedPieces.v1"
+    private let modelPlacementsKey = "StyleSpinner.modelPlacements.v1"
 
     private var spinTask: Task<Void, Never>?
     private var guardrailTask: Task<Void, Never>?
@@ -65,6 +67,7 @@ final class StyleStore {
         self.loggedDays = Self.loadJSON(from: userDefaults, key: "StyleSpinner.loggedDays.v1", defaultValue: [:])
         self.closetPieces = Self.loadJSON(from: userDefaults, key: "StyleSpinner.closetPieces.v1", defaultValue: [])
         self.pinnedPiecesByLookKey = Self.loadJSON(from: userDefaults, key: "StyleSpinner.pinnedPieces.v1", defaultValue: [:])
+        self.modelPlacementByPieceID = Self.loadJSON(from: userDefaults, key: "StyleSpinner.modelPlacements.v1", defaultValue: [:])
     }
 
     // MARK: - Derived Properties
@@ -355,8 +358,9 @@ final class StyleStore {
             let fileURL = closetDirectoryURL.appendingPathComponent(fileName)
             try pngData.write(to: fileURL)
 
-            if let image = UIImage(data: pngData) {
-                imageCache[fileName] = image
+            let liftedImage = UIImage(data: pngData)
+            if let liftedImage {
+                imageCache[fileName] = liftedImage
             }
 
             let trimmedLabel = label.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -367,6 +371,17 @@ final class StyleStore {
             )
             closetPieces.insert(piece, at: 0)
             persistJSON(closetPieces, key: closetPiecesKey)
+
+            let pieceID = "closet-\(id.uuidString)"
+            let initialZone = GarmentCutoutService.suggestedFitZone(for: liftedImage)
+            let activeAnchors: ModelBodyAnchors
+            if let modelAsset = livePreviewBoard?.modelLookAssetName {
+                activeAnchors = await GarmentCutoutService.detectModelBodyAnchors(forAssetName: modelAsset)
+            } else {
+                activeAnchors = .studioDefault
+            }
+            modelPlacementByPieceID[pieceID] = activeAnchors.defaultPlacement(for: initialZone)
+            persistJSON(modelPlacementByPieceID, key: modelPlacementsKey)
 
             if livePreviewPick != nil {
                 lockAlignedPickIfNeeded()
@@ -387,6 +402,13 @@ final class StyleStore {
             current.append(piece)
             pinnedPiecesByLookKey[key] = current
             persistJSON(pinnedPiecesByLookKey, key: pinnedPiecesKey)
+
+            let pieceID = "closet-\(piece.id.uuidString)"
+            if modelPlacementByPieceID[pieceID] == nil {
+                let zone = GarmentCutoutService.suggestedFitZone(for: closetImage(for: piece.fileName))
+                modelPlacementByPieceID[pieceID] = ModelBodyAnchors.studioDefault.defaultPlacement(for: zone)
+                persistJSON(modelPlacementByPieceID, key: modelPlacementsKey)
+            }
             triggerImpact(style: .light)
         }
     }
@@ -401,6 +423,45 @@ final class StyleStore {
         triggerImpact(style: .light)
     }
 
+    func modelPlacement(
+        for pieceID: String,
+        customImage: UIImage?,
+        anchors: ModelBodyAnchors = .studioDefault
+    ) -> ModelOverlayPlacement {
+        if let saved = modelPlacementByPieceID[pieceID] {
+            return saved
+        }
+        let zone = GarmentCutoutService.suggestedFitZone(for: customImage)
+        return anchors.defaultPlacement(for: zone)
+    }
+
+    func updateModelPlacement(_ placement: ModelOverlayPlacement, for pieceID: String) {
+        modelPlacementByPieceID[pieceID] = placement
+        persistJSON(modelPlacementByPieceID, key: modelPlacementsKey)
+    }
+
+    func applyModelFitZone(
+        _ zone: ModelFitZone,
+        for pieceID: String,
+        anchors: ModelBodyAnchors = .studioDefault
+    ) {
+        let placement = anchors.defaultPlacement(for: zone)
+        modelPlacementByPieceID[pieceID] = placement
+        persistJSON(modelPlacementByPieceID, key: modelPlacementsKey)
+        triggerImpact(style: .light)
+    }
+
+    func resetModelPlacement(
+        for pieceID: String,
+        customImage: UIImage?,
+        anchors: ModelBodyAnchors = .studioDefault
+    ) {
+        let zone = GarmentCutoutService.suggestedFitZone(for: customImage)
+        modelPlacementByPieceID[pieceID] = anchors.defaultPlacement(for: zone)
+        persistJSON(modelPlacementByPieceID, key: modelPlacementsKey)
+        triggerImpact(style: .light)
+    }
+
     func deleteClosetPiece(_ piece: ClosetPhotoPiece) {
         closetPieces.removeAll { $0.id == piece.id }
         persistJSON(closetPieces, key: closetPiecesKey)
@@ -412,6 +473,9 @@ final class StyleStore {
             }
         }
         persistJSON(pinnedPiecesByLookKey, key: pinnedPiecesKey)
+
+        modelPlacementByPieceID.removeValue(forKey: "closet-\(piece.id.uuidString)")
+        persistJSON(modelPlacementByPieceID, key: modelPlacementsKey)
 
         imageCache.removeValue(forKey: piece.fileName)
         let fileURL = closetDirectoryURL.appendingPathComponent(piece.fileName)

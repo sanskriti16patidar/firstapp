@@ -54,6 +54,18 @@ struct ContentView: View {
                         customImageProvider: { fileName in
                             store.closetImage(for: fileName)
                         },
+                        modelPlacementProvider: { pieceID, customImage, anchors in
+                            store.modelPlacement(for: pieceID, customImage: customImage, anchors: anchors)
+                        },
+                        onUpdateModelPlacement: { placement, pieceID in
+                            store.updateModelPlacement(placement, for: pieceID)
+                        },
+                        onSelectFitZone: { zone, pieceID, anchors in
+                            store.applyModelFitZone(zone, for: pieceID, anchors: anchors)
+                        },
+                        onResetModelPlacement: { pieceID, customImage, anchors in
+                            store.resetModelPlacement(for: pieceID, customImage: customImage, anchors: anchors)
+                        },
                         onRestyle: {
                             store.restyleCurrentBoard()
                         },

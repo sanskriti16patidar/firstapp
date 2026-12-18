@@ -19,6 +19,10 @@ struct TodaysPickCardView: View {
     let isLoggedToday: Bool
     var isImportingPhoto: Bool = false
     var customImageProvider: ((String) -> UIImage?)? = nil
+    var modelPlacementProvider: ((String, UIImage?, ModelBodyAnchors) -> ModelOverlayPlacement)? = nil
+    var onUpdateModelPlacement: ((ModelOverlayPlacement, String) -> Void)? = nil
+    var onSelectFitZone: ((ModelFitZone, String, ModelBodyAnchors) -> Void)? = nil
+    var onResetModelPlacement: ((String, UIImage?, ModelBodyAnchors) -> Void)? = nil
     var onRestyle: (() -> Void)? = nil
     var onImportPhotoData: ((Data) -> Void)? = nil
     var onRemoveCustomPiece: ((UUID) -> Void)? = nil
@@ -38,6 +42,10 @@ struct TodaysPickCardView: View {
         isImportingPhoto: Bool = false,
         initialPreviewMode: LookPreviewMode = .flatLay,
         customImageProvider: ((String) -> UIImage?)? = nil,
+        modelPlacementProvider: ((String, UIImage?, ModelBodyAnchors) -> ModelOverlayPlacement)? = nil,
+        onUpdateModelPlacement: ((ModelOverlayPlacement, String) -> Void)? = nil,
+        onSelectFitZone: ((ModelFitZone, String, ModelBodyAnchors) -> Void)? = nil,
+        onResetModelPlacement: ((String, UIImage?, ModelBodyAnchors) -> Void)? = nil,
         onRestyle: (() -> Void)? = nil,
         onImportPhotoData: ((Data) -> Void)? = nil,
         onRemoveCustomPiece: ((UUID) -> Void)? = nil,
@@ -53,6 +61,10 @@ struct TodaysPickCardView: View {
         self.isLoggedToday = isLoggedToday
         self.isImportingPhoto = isImportingPhoto
         self.customImageProvider = customImageProvider
+        self.modelPlacementProvider = modelPlacementProvider
+        self.onUpdateModelPlacement = onUpdateModelPlacement
+        self.onSelectFitZone = onSelectFitZone
+        self.onResetModelPlacement = onResetModelPlacement
         self.onRestyle = onRestyle
         self.onImportPhotoData = onImportPhotoData
         self.onRemoveCustomPiece = onRemoveCustomPiece
@@ -140,8 +152,15 @@ struct TodaysPickCardView: View {
                             ModelLookPreviewView(
                                 title: pick.title,
                                 board: board,
+                                isImportingPhoto: isImportingPhoto,
                                 customImageProvider: customImageProvider,
-                                onRestyle: onRestyle
+                                modelPlacementProvider: modelPlacementProvider,
+                                onUpdateModelPlacement: onUpdateModelPlacement,
+                                onSelectFitZone: onSelectFitZone,
+                                onResetModelPlacement: onResetModelPlacement,
+                                onRestyle: onRestyle,
+                                onImportPhotoData: onImportPhotoData,
+                                onRemoveCustomPiece: onRemoveCustomPiece
                             )
                         }
                     }

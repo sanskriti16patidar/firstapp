@@ -232,4 +232,80 @@ struct StyleSpinnerTests {
             }
         }
     }
+
+    @Test func flatLayAndOnModelStaySynchronizedAcrossAllPresetsAndRestyle() {
+        for category in StyleCategory.allCases {
+            for option in StylePresets.defaults(for: category) {
+                for variation in 0...2 {
+                    let board = EditorialLookBoard.board(for: option, category: category, variation: variation)
+                    let flatLaySilhouettes = Set(board.pieces.map(\.silhouette))
+                    let validStudioSets = EditorialLookBoard.studioOutfitSilhouettes(forModelAssetName: board.modelLookAssetName)
+
+                    #expect(
+                        validStudioSets.contains(flatLaySilhouettes),
+                        "Mismatch for \(option.title) (v=\(variation)) on \(board.modelLookAssetName): \(flatLaySilhouettes)"
+                    )
+                }
+            }
+        }
+
+        // Verify Espresso Atelier aligns to the espresso silk slip studio lookbook
+        let espressoBoard = EditorialLookBoard.board(for: StyleOption(title: "Espresso Atelier"), category: .vibe)
+        #expect(espressoBoard.modelLookAssetName == "model_silk_slip")
+        #expect(Set(espressoBoard.pieces.map(\.silhouette)) == [.blazer, .slipDress, .balletFlats, .crossbodyBag])
+
+        // Verify Restyle advances both Flat-Lay garments and On-Model photo together
+        let trenchOption = StyleOption(title: "Parisian Trench")
+        let initial = EditorialLookBoard.board(for: trenchOption, category: .dailyOutfit, variation: 0)
+        let restyled = EditorialLookBoard.board(for: trenchOption, category: .dailyOutfit, variation: 1)
+        #expect(initial.modelLookAssetName == "model_parisian_trench")
+        #expect(restyled.modelLookAssetName != initial.modelLookAssetName)
+        #expect(Set(initial.pieces.map(\.silhouette)) != Set(restyled.pieces.map(\.silhouette)))
+    }
+
+    @Test func personalPieceAppearsOnModelAndPersistsPlacement() async throws {
+        let suiteName = "StyleSpinnerTests.ModelPlacement.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let closetDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("StyleSpinnerClosetTests.\(UUID().uuidString)", isDirectory: true)
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: closetDir)
+        }
+
+        let store1 = StyleStore(userDefaults: defaults, closetDirectoryURL: closetDir)
+        let option = StylePresets.defaults(for: .dailyOutfit)[0]
+        store1.currentPickByCategory[.dailyOutfit] = option
+
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 140, height: 220))
+        let dressImage = renderer.image { ctx in
+            UIColor.systemTeal.setFill()
+            ctx.fill(CGRect(x: 20, y: 10, width: 100, height: 200))
+        }
+        let imported = await store1.importClosetPhoto(data: dressImage.pngData()!, label: "My Teal Dress")
+        #expect(imported)
+
+        let piece = try #require(store1.closetPieces.first)
+        let pieceID = "closet-\(piece.id.uuidString)"
+
+        // Verify personal piece is included in board passed to both Flat-Lay & On-Model views
+        let board = try #require(store1.currentEditorialBoard)
+        let customPieces = board.pieces.filter { $0.customImageFileName != nil }
+        #expect(customPieces.count == 1)
+        #expect(customPieces.first?.id == pieceID)
+
+        // Update placement & zone and verify persistence in a new StyleStore instance
+        let customPlacement = ModelOverlayPlacement(xRatio: 0.44, yRatio: 0.56, scale: 1.25, zone: .full)
+        store1.updateModelPlacement(customPlacement, for: pieceID)
+
+        let store2 = StyleStore(userDefaults: defaults, closetDirectoryURL: closetDir)
+        let loaded = store2.modelPlacement(for: pieceID, customImage: store2.closetImage(for: piece.fileName))
+        #expect(loaded == customPlacement)
+
+        store2.applyModelFitZone(.side, for: pieceID)
+        #expect(store2.modelPlacementByPieceID[pieceID]?.zone == .side)
+
+        store2.deleteClosetPiece(piece)
+        #expect(store2.modelPlacementByPieceID[pieceID] == nil)
+    }
 }

@@ -291,37 +291,66 @@ enum LookPreviewMode: String, CaseIterable, Identifiable {
     }
 }
 
-private struct WardrobeLookFormula {
-    let tops: [WardrobeGarmentSpec]
-    let bottoms: [WardrobeGarmentSpec]
-    let shoes: [WardrobeGarmentSpec]
-    let bags: [WardrobeGarmentSpec]
-    let accents: [WardrobeGarmentSpec?]
+/// Body-zone anchor presets for wearing a personal wardrobe cutout directly on the model.
+enum ModelFitZone: String, CaseIterable, Codable, Identifiable {
+    case upper = "Upper"
+    case full = "Full"
+    case lower = "Lower"
+    case side = "Side"
+
+    var id: String { rawValue }
+
+    var symbolName: String {
+        switch self {
+        case .upper: return "tshirt"
+        case .full: return "figure.stand"
+        case .lower: return "figure.walk"
+        case .side: return "handbag"
+        }
+    }
+}
+
+/// Persisted normalized placement and scale of a personal piece worn on the model lookbook photo.
+struct ModelOverlayPlacement: Codable, Equatable {
+    var xRatio: CGFloat
+    var yRatio: CGFloat
+    var scale: CGFloat
+    var zone: ModelFitZone
+
+    init(
+        xRatio: CGFloat,
+        yRatio: CGFloat,
+        scale: CGFloat,
+        zone: ModelFitZone
+    ) {
+        self.xRatio = min(max(xRatio, 0.14), 0.86)
+        self.yRatio = min(max(yRatio, 0.16), 0.86)
+        self.scale = min(max(scale, 0.45), 2.2)
+        self.zone = zone
+    }
+}
+
+private struct CuratedLook {
+    let top: WardrobeGarmentSpec
+    let bottom: WardrobeGarmentSpec
+    let shoe: WardrobeGarmentSpec
+    let bag: WardrobeGarmentSpec
+    let accent: WardrobeGarmentSpec?
     let swatches: [String]
     let notes: [String]
     let modelLookAssetName: String
-    let isCustomFallback: Bool
 
-    init(
-        tops: [WardrobeGarmentSpec],
-        bottoms: [WardrobeGarmentSpec],
-        shoes: [WardrobeGarmentSpec],
-        bags: [WardrobeGarmentSpec],
-        accents: [WardrobeGarmentSpec?] = [nil],
-        swatches: [String],
-        notes: [String],
-        modelLookAssetName: String,
-        isCustomFallback: Bool = false
-    ) {
-        self.tops = tops
-        self.bottoms = bottoms
-        self.shoes = shoes
-        self.bags = bags
-        self.accents = accents.isEmpty ? [nil] : accents
-        self.swatches = swatches
-        self.notes = notes
-        self.modelLookAssetName = modelLookAssetName
-        self.isCustomFallback = isCustomFallback
+    var requiredSilhouettes: Set<GarmentSilhouette> {
+        var set: Set<GarmentSilhouette> = [
+            top.silhouette,
+            bottom.silhouette,
+            shoe.silhouette,
+            bag.silhouette
+        ]
+        if let accent {
+            set.insert(accent.silhouette)
+        }
+        return set
     }
 }
 
@@ -343,39 +372,38 @@ struct EditorialLookBoard: Equatable {
         "model_minimalist_black"
     ]
 
+    /// Exact wardrobe silhouette sets visibly worn by the model in each studio lookbook photograph.
+    static func studioOutfitSilhouettes(forModelAssetName assetName: String) -> [Set<GarmentSilhouette>] {
+        allCuratedLooks
+            .filter { $0.modelLookAssetName == assetName }
+            .map(\.requiredSilhouettes)
+    }
+
     static func board(
         for option: StyleOption,
         category: StyleCategory,
         variation: Int = 0
     ) -> EditorialLookBoard {
-        let formula = resolveFormula(for: option, category: category)
+        let curatedLooks = resolveCuratedLooks(for: option, category: category)
         let seed = stableHash(option.title)
         let v = abs(variation)
-
-        let topIndex = (v == 0 && !formula.isCustomFallback) ? 0 : (seed + v) % formula.tops.count
-        let bottomIndex = (v == 0 && !formula.isCustomFallback) ? 0 : (seed + v * 2 + 1) % formula.bottoms.count
-        let top = formula.tops[topIndex]
-        let bottom = formula.bottoms[bottomIndex]
-        let shoe = formula.shoes[(seed + v) % formula.shoes.count]
-        let bag = formula.bags[(seed + v + 1) % formula.bags.count]
-        let accentIndex = (v == 0 && !formula.isCustomFallback) ? 0 : (seed + v) % formula.accents.count
-        let accent = formula.accents[accentIndex]
-        let note = formula.notes[(seed + v) % formula.notes.count]
+        let look = curatedLooks[v % curatedLooks.count]
+        let note = look.notes[(seed + v) % look.notes.count]
 
         let pieces = composeLayout(
-            top: top,
-            bottom: bottom,
-            shoe: shoe,
-            bag: bag,
-            accent: accent,
+            top: look.top,
+            bottom: look.bottom,
+            shoe: look.shoe,
+            bag: look.bag,
+            accent: look.accent,
             layoutVariant: (seed + v) % 3
         )
 
         return EditorialLookBoard(
             stylistNote: note,
-            swatches: formula.swatches,
+            swatches: look.swatches,
             pieces: pieces,
-            modelLookAssetName: formula.modelLookAssetName
+            modelLookAssetName: look.modelLookAssetName
         )
     }
 
@@ -453,351 +481,245 @@ struct EditorialLookBoard: Equatable {
         return pieces
     }
 
-    private static func resolveFormula(for option: StyleOption, category: StyleCategory) -> WardrobeLookFormula {
-        let key = option.title.lowercased()
+    // MARK: - Synchronized 1:1 Studio Lookbook Catalog (Flat-Lay <-> On Model)
 
-        // Outerwear & Parisian Trench silhouettes (intentional silk scarf option, no cluttered glasses)
-        if key.contains("trench") || key.contains("parisian") || key.contains("espresso atelier") {
-            return WardrobeLookFormula(
-                tops: [
-                    WardrobeGarmentSpec(silhouette: .trenchCoat, label: "Stone Trench Coat", hex: "#D6C5AD"),
-                    WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Ivory Poplin", hex: "#FFFFFF"),
-                    WardrobeGarmentSpec(silhouette: .blazer, label: "Camel Linen Blazer", hex: "#C48A69")
-                ],
-                bottoms: [
-                    WardrobeGarmentSpec(silhouette: .denim, label: "Straight Denim", hex: "#3E6FE3"),
-                    WardrobeGarmentSpec(silhouette: .trousers, label: "Pleated Trousers", hex: "#1F2436")
-                ],
-                shoes: [
-                    WardrobeGarmentSpec(silhouette: .balletFlats, label: "Oxblood Mary Janes", hex: "#6B2D38"),
-                    WardrobeGarmentSpec(silhouette: .loafers, label: "Espresso Loafers", hex: "#3D2B24")
-                ],
-                bags: [
-                    WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Crescent Bag", hex: "#1F2436"),
-                    WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Tote", hex: "#C48A69")
-                ],
-                accents: [
-                    WardrobeGarmentSpec(silhouette: .silkScarf, label: "Printed Silk Scarf", hex: "#E0533C"),
-                    nil
-                ],
-                swatches: ["#D6C5AD", "#1F2436", "#6B2D38"],
-                notes: [
-                    "Cinch a stone trench over crisp ivory shirting, then finish with oxblood flats and a silk neck scarf.",
-                    "Left Bank formula: half-tucked poplin, straight-leg denim, and polished leather grounded in warm neutrals."
-                ],
-                modelLookAssetName: "model_parisian_trench"
-            )
+    private static let casualChicLook = CuratedLook(
+        top: WardrobeGarmentSpec(silhouette: .blazer, label: "Camel Linen Blazer", hex: "#C48A69"),
+        bottom: WardrobeGarmentSpec(silhouette: .trousers, label: "Navy Pleated Pant", hex: "#1F2436"),
+        shoe: WardrobeGarmentSpec(silhouette: .loafers, label: "Penny Loafers", hex: "#3D2B24"),
+        bag: WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Leather Tote", hex: "#C48A69"),
+        accent: nil,
+        swatches: ["#C48A69", "#FBF5EC", "#1F2436"],
+        notes: [
+            "Pair a relaxed camel blazer with navy pleated trousers, cognac leather tote, and penny loafers.",
+            "Let quiet luxury speak through crisp white shirting, tailored wool, and warm caramel leather."
+        ],
+        modelLookAssetName: "model_casual_chic"
+    )
+
+    private static let parisianTrenchLook = CuratedLook(
+        top: WardrobeGarmentSpec(silhouette: .trenchCoat, label: "Stone Trench Coat", hex: "#D6C5AD"),
+        bottom: WardrobeGarmentSpec(silhouette: .denim, label: "Straight Denim", hex: "#3E6FE3"),
+        shoe: WardrobeGarmentSpec(silhouette: .balletFlats, label: "Oxblood Mary Janes", hex: "#6B2D38"),
+        bag: WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Crescent Crossbody", hex: "#1F2436"),
+        accent: WardrobeGarmentSpec(silhouette: .silkScarf, label: "Printed Silk Scarf", hex: "#E0533C"),
+        swatches: ["#D6C5AD", "#1F2436", "#6B2D38"],
+        notes: [
+            "Drape a stone trench over crisp ivory shirting and straight denim, finished with oxblood flats and a silk neck scarf.",
+            "Left Bank formula: knotted terracotta silk, black crescent crossbody, and polished Mary Janes."
+        ],
+        modelLookAssetName: "model_parisian_trench"
+    )
+
+    private static let cityMotoLook = CuratedLook(
+        top: WardrobeGarmentSpec(silhouette: .leatherJacket, label: "Leather Moto Jacket", hex: "#1F2436"),
+        bottom: WardrobeGarmentSpec(silhouette: .denim, label: "90s Straight Denim", hex: "#3E6FE3"),
+        shoe: WardrobeGarmentSpec(silhouette: .ankleBoots, label: "Chelsea Ankle Boots", hex: "#1F2436"),
+        bag: WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Crescent Shoulder", hex: "#1F2436"),
+        accent: WardrobeGarmentSpec(silhouette: .sunglasses, label: "Noir Oval Frames", hex: "#1F2436"),
+        swatches: ["#1F2436", "#FFFFFF", "#3E6FE3"],
+        notes: [
+            "Contrast structured black leather over a crisp white tee and vintage denim with sleek Chelsea boots.",
+            "Keep the silhouette sharp: cropped moto jacket, crescent shoulder bag, and noir oval shades."
+        ],
+        modelLookAssetName: "model_city_moto"
+    )
+
+    private static let silkSlipLook = CuratedLook(
+        top: WardrobeGarmentSpec(silhouette: .blazer, label: "Camel Linen Blazer", hex: "#C48A69"),
+        bottom: WardrobeGarmentSpec(silhouette: .slipDress, label: "Espresso Silk Slip", hex: "#4A322B"),
+        shoe: WardrobeGarmentSpec(silhouette: .balletFlats, label: "Oxblood Ballet Flats", hex: "#6B2D38"),
+        bag: WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Pebble Crescent Bag", hex: "#1F2436"),
+        accent: nil,
+        swatches: ["#4A322B", "#6B2D38", "#EED5C8"],
+        notes: [
+            "Draped espresso silk feels effortless after dusk—slip a camel blazer over the shoulders and add oxblood flats.",
+            "Pair bias-cut chocolate satin sheen with a sculpted black bag and clean tailoring."
+        ],
+        modelLookAssetName: "model_silk_slip"
+    )
+
+    private static let cozyKnitLook = CuratedLook(
+        top: WardrobeGarmentSpec(silhouette: .cardigan, label: "Sage Ribbed Cardigan", hex: "#9CAF96"),
+        bottom: WardrobeGarmentSpec(silhouette: .skirt, label: "Champagne Midi", hex: "#EED5C8"),
+        shoe: WardrobeGarmentSpec(silhouette: .balletFlats, label: "Burgundy Flats", hex: "#6B2D38"),
+        bag: WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Carryall", hex: "#C48A69"),
+        accent: nil,
+        swatches: ["#9CAF96", "#EFE8DD", "#C48A69"],
+        notes: [
+            "Mix a sage ribbed cardigan with a fluid champagne satin midi skirt for warm, tactile dimension.",
+            "Soft sage and champagne tones come alive with burgundy Mary Janes and a cognac leather tote."
+        ],
+        modelLookAssetName: "model_cozy_knit"
+    )
+
+    private static let streetwearLook = CuratedLook(
+        top: WardrobeGarmentSpec(silhouette: .tee, label: "Heavyweight Boxy Tee", hex: "#FFFFFF"),
+        bottom: WardrobeGarmentSpec(silhouette: .cargoTrousers, label: "Olive Utility Pant", hex: "#6F7354"),
+        shoe: WardrobeGarmentSpec(silhouette: .sneakers, label: "Suede Retro Trainers", hex: "#EFE8DD"),
+        bag: WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Crescent Crossbody", hex: "#1F2436"),
+        accent: WardrobeGarmentSpec(silhouette: .sunglasses, label: "90s Oval Shades", hex: "#1F2436"),
+        swatches: ["#6F7354", "#1F2436", "#EFE8DD"],
+        notes: [
+            "Balance relaxed olive utility cargo pants with a heavyweight white boxy tee and cream retro trainers.",
+            "Play with utilitarian volume below, slung black crescent bag across the chest, and dark oval frames."
+        ],
+        modelLookAssetName: "model_streetwear"
+    )
+
+    private static let rivieraDenimLook = CuratedLook(
+        top: WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Linen Button-Down", hex: "#FFFFFF"),
+        bottom: WardrobeGarmentSpec(silhouette: .denim, label: "90s Straight Jeans", hex: "#3E6FE3"),
+        shoe: WardrobeGarmentSpec(silhouette: .loafers, label: "Penny Loafers", hex: "#3D2B24"),
+        bag: WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Leather Tote", hex: "#C48A69"),
+        accent: WardrobeGarmentSpec(silhouette: .sunglasses, label: "Tortoise Oval Frames", hex: "#3D2B24"),
+        swatches: ["#3E6FE3", "#FFFFFF", "#C48A69"],
+        notes: [
+            "Keep the denim wash vintage and high-waisted, loosened up with a crisp half-tucked linen shirt.",
+            "Off-duty Riviera ease: straight-leg denim, cognac leather tote, penny loafers, and tortoise shades."
+        ],
+        modelLookAssetName: "model_riviera_denim"
+    )
+
+    private static let rivieraScarfLook = CuratedLook(
+        top: WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Linen Button-Down", hex: "#FFFFFF"),
+        bottom: WardrobeGarmentSpec(silhouette: .denim, label: "90s Straight Jeans", hex: "#3E6FE3"),
+        shoe: WardrobeGarmentSpec(silhouette: .loafers, label: "Penny Loafers", hex: "#3D2B24"),
+        bag: WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Leather Tote", hex: "#C48A69"),
+        accent: WardrobeGarmentSpec(silhouette: .silkScarf, label: "Printed Silk Scarf", hex: "#E0533C"),
+        swatches: ["#E0533C", "#FFFFFF", "#C48A69"],
+        notes: [
+            "Knot a terracotta silk square around the handle of a cognac tote over relaxed linen and vintage denim.",
+            "Sunlit Riviera tailoring keeps proportions airy so the printed silk scarf anchors the warm palette."
+        ],
+        modelLookAssetName: "model_riviera_denim"
+    )
+
+    private static let minimalistBlackLook = CuratedLook(
+        top: WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Architectural Poplin", hex: "#FFFFFF"),
+        bottom: WardrobeGarmentSpec(silhouette: .trousers, label: "Pleated Wool Pant", hex: "#1F2436"),
+        shoe: WardrobeGarmentSpec(silhouette: .ankleBoots, label: "Polished Ankle Boots", hex: "#1F2436"),
+        bag: WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Sculpted Crescent", hex: "#1F2436"),
+        accent: nil,
+        swatches: ["#1F2436", "#6E6862", "#FFFFFF"],
+        notes: [
+            "Monochrome feels richest through texture contrast: crisp white poplin, pleated black wool, and calfskin.",
+            "Strip away visual noise—let sharp trouser pleats and sculptural black leather carry the silhouette."
+        ],
+        modelLookAssetName: "model_minimalist_black"
+    )
+
+    private static let allCuratedLooks: [CuratedLook] = [
+        casualChicLook,
+        parisianTrenchLook,
+        cityMotoLook,
+        silkSlipLook,
+        cozyKnitLook,
+        streetwearLook,
+        rivieraDenimLook,
+        minimalistBlackLook,
+        rivieraScarfLook
+    ]
+
+    private static func resolveCuratedLooks(for option: StyleOption, category: StyleCategory) -> [CuratedLook] {
+        let key = option.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
+        // Explicit 1:1 mapping for all 38 built-in presets (index 0 = exact visual match on model & flat-lay;
+        // subsequent indices cycle cohesive editorial pairings where both flat-lay and model swap together).
+        let exactByTitle: [String: [CuratedLook]] = [
+            // Daily Outfit (14)
+            "casual chic": [casualChicLook, rivieraDenimLook, minimalistBlackLook],
+            "parisian trench": [parisianTrenchLook, casualChicLook, rivieraScarfLook],
+            "cozy knit": [cozyKnitLook, casualChicLook, silkSlipLook],
+            "city moto": [cityMotoLook, streetwearLook, minimalistBlackLook],
+            "silk slip evening": [silkSlipLook, minimalistBlackLook, cozyKnitLook],
+            "minimalist black": [minimalistBlackLook, cityMotoLook, casualChicLook],
+            "vintage denim": [rivieraDenimLook, cityMotoLook, parisianTrenchLook],
+            "coastal linen": [rivieraDenimLook, casualChicLook, cozyKnitLook],
+            "prep school layer": [casualChicLook, cozyKnitLook, rivieraScarfLook],
+            "streetwear": [streetwearLook, cityMotoLook, rivieraDenimLook],
+            "studio athleisure": [streetwearLook, cityMotoLook, cozyKnitLook],
+            "soft pastel": [cozyKnitLook, rivieraScarfLook, silkSlipLook],
+            "riviera scarf edit": [rivieraScarfLook, parisianTrenchLook, casualChicLook],
+            "gallery minimal": [minimalistBlackLook, casualChicLook, silkSlipLook],
+
+            // Vibe (12)
+            "effortless parisian": [parisianTrenchLook, rivieraScarfLook, casualChicLook],
+            "clean girl": [minimalistBlackLook, casualChicLook, cozyKnitLook],
+            "90s vintage": [rivieraDenimLook, cityMotoLook, streetwearLook],
+            "quiet luxury": [casualChicLook, silkSlipLook, minimalistBlackLook],
+            "espresso atelier": [silkSlipLook, casualChicLook, parisianTrenchLook],
+            "downtown edge": [cityMotoLook, streetwearLook, minimalistBlackLook],
+            "cozy creative": [cozyKnitLook, streetwearLook, parisianTrenchLook],
+            "off-duty model": [rivieraDenimLook, cityMotoLook, parisianTrenchLook],
+            "riviera morning": [rivieraScarfLook, rivieraDenimLook, casualChicLook],
+            "bold monochrome": [minimalistBlackLook, cityMotoLook, streetwearLook],
+            "warm editorial": [casualChicLook, silkSlipLook, parisianTrenchLook],
+
+            // Color Palette (12)
+            "cream & camel": [casualChicLook, cozyKnitLook, parisianTrenchLook],
+            "all black": [minimalistBlackLook, cityMotoLook, silkSlipLook],
+            "sage & white": [cozyKnitLook, streetwearLook, rivieraDenimLook],
+            "olive & espresso": [streetwearLook, silkSlipLook, casualChicLook],
+            "burgundy & charcoal": [silkSlipLook, parisianTrenchLook, cozyKnitLook],
+            "denim & grey": [cityMotoLook, rivieraDenimLook, parisianTrenchLook],
+            "terracotta & linen": [rivieraScarfLook, casualChicLook, parisianTrenchLook],
+            "blush & navy": [casualChicLook, cozyKnitLook, silkSlipLook],
+            "oatmeal & noir": [minimalistBlackLook, casualChicLook, cozyKnitLook],
+            "butter & denim": [rivieraDenimLook, rivieraScarfLook, parisianTrenchLook],
+            "slate & ivory": [minimalistBlackLook, casualChicLook, rivieraDenimLook],
+            "sand & gold": [casualChicLook, silkSlipLook, cozyKnitLook]
+        ]
+
+        if let exact = exactByTitle[key] {
+            return exact
         }
 
-        // Leather Moto / Downtown Edge (sleek dark sunglasses fit, no scarf)
+        // Keyword matching for custom user-added options
+        if key.contains("trench") || key.contains("parisian") {
+            return [parisianTrenchLook, casualChicLook, rivieraScarfLook]
+        }
         if key.contains("moto") || key.contains("leather") || key.contains("downtown") {
-            return WardrobeLookFormula(
-                tops: [
-                    WardrobeGarmentSpec(silhouette: .leatherJacket, label: "Leather Moto Jacket", hex: "#1F2436"),
-                    WardrobeGarmentSpec(silhouette: .tee, label: "Boxy White Tee", hex: "#FFFFFF")
-                ],
-                bottoms: [
-                    WardrobeGarmentSpec(silhouette: .denim, label: "90s Straight Denim", hex: "#3E6FE3"),
-                    WardrobeGarmentSpec(silhouette: .skirt, label: "Bias Silk Midi", hex: "#EED5C8"),
-                    WardrobeGarmentSpec(silhouette: .trousers, label: "Wide-Leg Wool", hex: "#1F2436")
-                ],
-                shoes: [
-                    WardrobeGarmentSpec(silhouette: .ankleBoots, label: "Chelsea Ankle Boots", hex: "#1F2436"),
-                    WardrobeGarmentSpec(silhouette: .sneakers, label: "Retro Trainers", hex: "#EFE8DD")
-                ],
-                bags: [
-                    WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Crescent Shoulder", hex: "#1F2436"),
-                    WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Leather Tote", hex: "#C48A69")
-                ],
-                accents: [
-                    WardrobeGarmentSpec(silhouette: .sunglasses, label: "Noir Oval Frames", hex: "#1F2436"),
-                    nil
-                ],
-                swatches: ["#1F2436", "#FFFFFF", "#3E6FE3"],
-                notes: [
-                    "Contrast structured calfskin leather against fluid silk or vintage denim, anchored by sleek Chelsea boots.",
-                    "Keep the layering sharp: a cropped moto jacket over a heavyweight tee and dark leather accessories."
-                ],
-                modelLookAssetName: "model_city_moto"
-            )
+            return [cityMotoLook, streetwearLook, minimalistBlackLook]
+        }
+        if key.contains("slip") || key.contains("evening") || key.contains("espresso") || key.contains("burgundy") {
+            return [silkSlipLook, minimalistBlackLook, cozyKnitLook]
+        }
+        if key.contains("knit") || key.contains("cardigan") || key.contains("sage") || key.contains("pastel") {
+            return [cozyKnitLook, casualChicLook, silkSlipLook]
+        }
+        if key.contains("street") || key.contains("cargo") || key.contains("olive") || key.contains("athleisure") {
+            return [streetwearLook, cityMotoLook, rivieraDenimLook]
+        }
+        if key.contains("scarf") || key.contains("terracotta") {
+            return [rivieraScarfLook, parisianTrenchLook, casualChicLook]
+        }
+        if key.contains("denim") || key.contains("90s") || key.contains("vintage") || key.contains("riviera") || key.contains("linen") {
+            return [rivieraDenimLook, cityMotoLook, parisianTrenchLook]
+        }
+        if key.contains("black") || key.contains("monochrome") || key.contains("minimal") || key.contains("noir") {
+            return [minimalistBlackLook, cityMotoLook, casualChicLook]
+        }
+        if key.contains("casual") || key.contains("blazer") || key.contains("camel") || key.contains("luxury") {
+            return [casualChicLook, rivieraDenimLook, silkSlipLook]
         }
 
-        // Evening / Silk Slip Dress / Romantic Burgundy (clean 4-piece silhouette—no daytime glasses or scarf clutter)
-        if key.contains("slip") || key.contains("evening") || key.contains("burgundy") || key.contains("blush") {
-            return WardrobeLookFormula(
-                tops: [
-                    WardrobeGarmentSpec(silhouette: .blazer, label: "Linen Blazer", hex: "#C48A69"),
-                    WardrobeGarmentSpec(silhouette: .cardigan, label: "Sage Knit Cardigan", hex: "#9CAF96"),
-                    WardrobeGarmentSpec(silhouette: .leatherJacket, label: "Cropped Moto", hex: "#1F2436")
-                ],
-                bottoms: [
-                    WardrobeGarmentSpec(silhouette: .slipDress, label: "Espresso Silk Slip", hex: "#4A322B"),
-                    WardrobeGarmentSpec(silhouette: .skirt, label: "Champagne Satin", hex: "#EED5C8")
-                ],
-                shoes: [
-                    WardrobeGarmentSpec(silhouette: .balletFlats, label: "Oxblood Mary Janes", hex: "#6B2D38"),
-                    WardrobeGarmentSpec(silhouette: .ankleBoots, label: "Sleek Ankle Boots", hex: "#1F2436"),
-                    WardrobeGarmentSpec(silhouette: .loafers, label: "Espresso Loafers", hex: "#3D2B24")
-                ],
-                bags: [
-                    WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Pebble Crescent Bag", hex: "#1F2436")
-                ],
-                accents: [nil],
-                swatches: ["#4A322B", "#6B2D38", "#EED5C8"],
-                notes: [
-                    "Draped espresso silk feels effortless after dusk—layer a tailored blazer over the shoulders and add oxblood flats.",
-                    "Pair bias-cut satin sheen with matte leather and clean tailoring for understated evening polish."
-                ],
-                modelLookAssetName: "model_silk_slip"
-            )
-        }
-
-        // Cozy Knit / Cardigan / Sage / Soft Pastel (clean 4-piece cozy textures—no scarf/glasses clutter)
-        if key.contains("knit") || key.contains("cardigan") || key.contains("sage") || key.contains("pastel") || key.contains("creative") {
-            return WardrobeLookFormula(
-                tops: [
-                    WardrobeGarmentSpec(silhouette: .cardigan, label: "Sage Ribbed Cardigan", hex: "#9CAF96"),
-                    WardrobeGarmentSpec(silhouette: .knitSweater, label: "Cream Ribbed Knit", hex: "#EFE8DD"),
-                    WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Ivory Poplin", hex: "#FFFFFF")
-                ],
-                bottoms: [
-                    WardrobeGarmentSpec(silhouette: .skirt, label: "Champagne Midi", hex: "#EED5C8"),
-                    WardrobeGarmentSpec(silhouette: .denim, label: "Vintage Straight Jean", hex: "#3E6FE3"),
-                    WardrobeGarmentSpec(silhouette: .cargoTrousers, label: "Olive Utility Pant", hex: "#6F7354")
-                ],
-                shoes: [
-                    WardrobeGarmentSpec(silhouette: .balletFlats, label: "Burgundy Flats", hex: "#6B2D38"),
-                    WardrobeGarmentSpec(silhouette: .sneakers, label: "Cream Gum Trainers", hex: "#EFE8DD"),
-                    WardrobeGarmentSpec(silhouette: .loafers, label: "Espresso Loafers", hex: "#3D2B24")
-                ],
-                bags: [
-                    WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Carryall", hex: "#C48A69"),
-                    WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Crescent Bag", hex: "#1F2436")
-                ],
-                accents: [nil],
-                swatches: ["#9CAF96", "#EFE8DD", "#C48A69"],
-                notes: [
-                    "Mix lofty ribbed wool knitwear against fluid satin or relaxed denim for warm, tactile dimension.",
-                    "Soft sage and ivory tones come alive when anchored by cognac leather and crisp tonal footwear."
-                ],
-                modelLookAssetName: "model_cozy_knit"
-            )
-        }
-
-        // Utility / Streetwear / Olive / Athleisure / Cargo (clean 4-piece streetwear—occasional shades on Restyle, never scarf)
-        if key.contains("street") || key.contains("cargo") || key.contains("olive") || key.contains("athleisure") || key.contains("studio") {
-            return WardrobeLookFormula(
-                tops: [
-                    WardrobeGarmentSpec(silhouette: .tee, label: "Heavyweight Boxy Tee", hex: "#FFFFFF"),
-                    WardrobeGarmentSpec(silhouette: .leatherJacket, label: "Cropped Leather Jacket", hex: "#1F2436"),
-                    WardrobeGarmentSpec(silhouette: .knitSweater, label: "Relaxed Crewneck", hex: "#EFE8DD")
-                ],
-                bottoms: [
-                    WardrobeGarmentSpec(silhouette: .cargoTrousers, label: "Olive Utility Pant", hex: "#6F7354"),
-                    WardrobeGarmentSpec(silhouette: .trousers, label: "Wide-Leg Trouser", hex: "#1F2436")
-                ],
-                shoes: [
-                    WardrobeGarmentSpec(silhouette: .sneakers, label: "Suede Retro Trainers", hex: "#EFE8DD"),
-                    WardrobeGarmentSpec(silhouette: .ankleBoots, label: "Lug Chelsea Boots", hex: "#1F2436")
-                ],
-                bags: [
-                    WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Crescent Crossbody", hex: "#1F2436"),
-                    WardrobeGarmentSpec(silhouette: .toteBag, label: "Everyday Tote", hex: "#C48A69")
-                ],
-                accents: [
-                    nil,
-                    WardrobeGarmentSpec(silhouette: .sunglasses, label: "90s Oval Shades", hex: "#3D2B24")
-                ],
-                swatches: ["#6F7354", "#1F2436", "#EFE8DD"],
-                notes: [
-                    "Balance relaxed olive utility trousers with a crisp boxy tee and retro suede trainers.",
-                    "Play with utilitarian volume below and structured outerwear up top—keep accessories minimal."
-                ],
-                modelLookAssetName: "model_streetwear"
-            )
-        }
-
-        // Prep School / Casual Chic / Quiet Luxury / Ivory & Camel (tailored 4-piece edit)
-        if key.contains("casual") || key.contains("prep") || key.contains("luxury") || key.contains("camel") || key.contains("cream") || key.contains("oatmeal") || key.contains("sand") {
-            return WardrobeLookFormula(
-                tops: [
-                    WardrobeGarmentSpec(silhouette: .blazer, label: "Camel Linen Blazer", hex: "#C48A69"),
-                    WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Crisp Poplin Shirt", hex: "#FFFFFF"),
-                    WardrobeGarmentSpec(silhouette: .trenchCoat, label: "Stone Trench Coat", hex: "#D6C5AD")
-                ],
-                bottoms: [
-                    WardrobeGarmentSpec(silhouette: .trousers, label: "Pleated Trousers", hex: "#1F2436"),
-                    WardrobeGarmentSpec(silhouette: .denim, label: "Straight Wash Denim", hex: "#3E6FE3"),
-                    WardrobeGarmentSpec(silhouette: .skirt, label: "Bias Silk Midi", hex: "#EED5C8")
-                ],
-                shoes: [
-                    WardrobeGarmentSpec(silhouette: .loafers, label: "Penny Loafers", hex: "#3D2B24"),
-                    WardrobeGarmentSpec(silhouette: .balletFlats, label: "Mary Jane Flats", hex: "#6B2D38")
-                ],
-                bags: [
-                    WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Leather Tote", hex: "#C48A69"),
-                    WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Crescent Bag", hex: "#1F2436")
-                ],
-                accents: [nil],
-                swatches: ["#C48A69", "#FBF5EC", "#1F2436"],
-                notes: [
-                    "Pair relaxed camel tailoring with crisp shirting and espresso leather loafers for effortless polish.",
-                    "Let quiet luxury speak through clean 4-piece tailoring and warm caramel leather."
-                ],
-                modelLookAssetName: "model_casual_chic"
-            )
-        }
-
-        // Riviera Scarf Edit specifically highlights the silk scarf
-        if key.contains("scarf") {
-            return WardrobeLookFormula(
-                tops: [
-                    WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Linen Button-Down", hex: "#FFFFFF"),
-                    WardrobeGarmentSpec(silhouette: .knitSweater, label: "Ivory Fine Knit", hex: "#EFE8DD")
-                ],
-                bottoms: [
-                    WardrobeGarmentSpec(silhouette: .denim, label: "90s Straight Jeans", hex: "#3E6FE3"),
-                    WardrobeGarmentSpec(silhouette: .skirt, label: "Silk Midi Skirt", hex: "#EED5C8")
-                ],
-                shoes: [
-                    WardrobeGarmentSpec(silhouette: .loafers, label: "Penny Loafers", hex: "#3D2B24"),
-                    WardrobeGarmentSpec(silhouette: .balletFlats, label: "Oxblood Flats", hex: "#6B2D38")
-                ],
-                bags: [
-                    WardrobeGarmentSpec(silhouette: .toteBag, label: "Cognac Leather Tote", hex: "#C48A69")
-                ],
-                accents: [
-                    WardrobeGarmentSpec(silhouette: .silkScarf, label: "Printed Silk Scarf", hex: "#E0533C")
-                ],
-                swatches: ["#E0533C", "#FFFFFF", "#C48A69"],
-                notes: [
-                    "Knot a terracotta silk square loosely around open poplin or at the handle of a cognac tote.",
-                    "Sunlit Riviera tailoring keeps proportions relaxed so the printed silk scarf anchors the palette."
-                ],
-                modelLookAssetName: "model_riviera_denim"
-            )
-        }
-
-        // Vintage Denim / 90s / Off-Duty Model / Coastal Linen / Riviera / Butter (sunny sunglasses fit naturally)
-        if key.contains("denim") || key.contains("90s") || key.contains("vintage") || key.contains("model") || key.contains("riviera") || key.contains("coastal") || key.contains("butter") {
-            return WardrobeLookFormula(
-                tops: [
-                    WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Linen Button-Down", hex: "#FFFFFF"),
-                    WardrobeGarmentSpec(silhouette: .tee, label: "Heavyweight Tee", hex: "#FFFFFF"),
-                    WardrobeGarmentSpec(silhouette: .blazer, label: "Relaxed Blazer", hex: "#C48A69")
-                ],
-                bottoms: [
-                    WardrobeGarmentSpec(silhouette: .denim, label: "90s Straight Jeans", hex: "#3E6FE3"),
-                    WardrobeGarmentSpec(silhouette: .skirt, label: "Silk Midi Skirt", hex: "#EED5C8")
-                ],
-                shoes: [
-                    WardrobeGarmentSpec(silhouette: .sneakers, label: "Gum-Sole Trainers", hex: "#EFE8DD"),
-                    WardrobeGarmentSpec(silhouette: .loafers, label: "Penny Loafers", hex: "#3D2B24"),
-                    WardrobeGarmentSpec(silhouette: .balletFlats, label: "Oxblood Flats", hex: "#6B2D38")
-                ],
-                bags: [
-                    WardrobeGarmentSpec(silhouette: .toteBag, label: "Leather Carryall", hex: "#C48A69"),
-                    WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Black Crescent Bag", hex: "#1F2436")
-                ],
-                accents: [
-                    WardrobeGarmentSpec(silhouette: .sunglasses, label: "90s Oval Frames", hex: "#3D2B24"),
-                    nil
-                ],
-                swatches: ["#3E6FE3", "#FFFFFF", "#C48A69"],
-                notes: [
-                    "Keep the denim wash vintage and high-waisted, then loosen up crisp shirting with rolled sleeves.",
-                    "Off-duty ease: pair straight-leg denim and a boxy tee with structured leather and sunlit shades."
-                ],
-                modelLookAssetName: "model_riviera_denim"
-            )
-        }
-
-        // Minimalist Black / Monochrome / Slate / Gallery Minimal (strictly uncluttered 4-piece gallery edit)
-        if key.contains("black") || key.contains("monochrome") || key.contains("slate") || key.contains("minimal") || key.contains("clean") {
-            return WardrobeLookFormula(
-                tops: [
-                    WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Architectural Poplin", hex: "#FFFFFF"),
-                    WardrobeGarmentSpec(silhouette: .leatherJacket, label: "Leather Moto Jacket", hex: "#1F2436"),
-                    WardrobeGarmentSpec(silhouette: .blazer, label: "Structured Blazer", hex: "#C48A69")
-                ],
-                bottoms: [
-                    WardrobeGarmentSpec(silhouette: .trousers, label: "Pleated Wool Pant", hex: "#1F2436"),
-                    WardrobeGarmentSpec(silhouette: .slipDress, label: "Bias Silk Slip", hex: "#4A322B")
-                ],
-                shoes: [
-                    WardrobeGarmentSpec(silhouette: .ankleBoots, label: "Polished Ankle Boots", hex: "#1F2436"),
-                    WardrobeGarmentSpec(silhouette: .loafers, label: "Minimal Loafers", hex: "#3D2B24")
-                ],
-                bags: [
-                    WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Sculpted Crescent", hex: "#1F2436")
-                ],
-                accents: [nil],
-                swatches: ["#1F2436", "#6E6862", "#FFFFFF"],
-                notes: [
-                    "Monochrome feels richest through texture contrast: crisp poplin, tailored wool, and polished calfskin.",
-                    "Strip away visual noise—let sharp trouser pleats and sculptural black leather carry the silhouette."
-                ],
-                modelLookAssetName: "model_minimalist_black"
-            )
-        }
-
-        // Warm Editorial / Custom User Options
-        return customLookFormula(for: option, category: category)
-    }
-
-    private static func customLookFormula(for option: StyleOption, category: StyleCategory) -> WardrobeLookFormula {
-        let allTops: [WardrobeGarmentSpec] = [
-            WardrobeGarmentSpec(silhouette: .blazer, label: "Camel Linen Blazer", hex: "#C48A69"),
-            WardrobeGarmentSpec(silhouette: .trenchCoat, label: "Stone Trench Coat", hex: "#D6C5AD"),
-            WardrobeGarmentSpec(silhouette: .cardigan, label: "Sage Cardigan", hex: "#9CAF96"),
-            WardrobeGarmentSpec(silhouette: .buttonShirt, label: "Ivory Poplin", hex: "#FFFFFF"),
-            WardrobeGarmentSpec(silhouette: .leatherJacket, label: "Leather Jacket", hex: "#1F2436"),
-            WardrobeGarmentSpec(silhouette: .knitSweater, label: "Ribbed Knit", hex: "#EFE8DD")
+        // Custom fallback: pick a cohesive synchronized sequence from the 8 studio looks
+        let primaryPool: [CuratedLook] = [
+            casualChicLook,
+            parisianTrenchLook,
+            cityMotoLook,
+            silkSlipLook,
+            cozyKnitLook,
+            streetwearLook,
+            rivieraDenimLook,
+            minimalistBlackLook
         ]
-        let allBottoms: [WardrobeGarmentSpec] = [
-            WardrobeGarmentSpec(silhouette: .trousers, label: "Pleated Trousers", hex: "#1F2436"),
-            WardrobeGarmentSpec(silhouette: .denim, label: "Straight Denim", hex: "#3E6FE3"),
-            WardrobeGarmentSpec(silhouette: .cargoTrousers, label: "Olive Utility Pant", hex: "#6F7354"),
-            WardrobeGarmentSpec(silhouette: .skirt, label: "Satin Midi Skirt", hex: "#EED5C8")
-        ]
-        let allShoes: [WardrobeGarmentSpec] = [
-            WardrobeGarmentSpec(silhouette: .loafers, label: "Penny Loafers", hex: "#3D2B24"),
-            WardrobeGarmentSpec(silhouette: .sneakers, label: "Retro Trainers", hex: "#EFE8DD"),
-            WardrobeGarmentSpec(silhouette: .ankleBoots, label: "Chelsea Boots", hex: "#1F2436"),
-            WardrobeGarmentSpec(silhouette: .balletFlats, label: "Oxblood Flats", hex: "#6B2D38")
-        ]
-        let allBags: [WardrobeGarmentSpec] = [
-            WardrobeGarmentSpec(silhouette: .toteBag, label: "Leather Tote", hex: "#C48A69"),
-            WardrobeGarmentSpec(silhouette: .crossbodyBag, label: "Crescent Bag", hex: "#1F2436")
-        ]
-        let allAccents: [WardrobeGarmentSpec?] = [
-            nil,
-            nil,
-            WardrobeGarmentSpec(silhouette: .sunglasses, label: "Tortoise Frames", hex: "#3D2B24"),
-            nil,
-            WardrobeGarmentSpec(silhouette: .silkScarf, label: "Silk Twill Scarf", hex: "#E0533C")
-        ]
-
-        let palette = ["#C48A69", "#1F2436", "#4EA374", "#E0533C", "#6B2D38"]
-        let seed = stableHash(option.title)
-        let c1 = palette[seed % palette.count]
-        let c2 = category == .colorPalette ? palette[(seed + 1) % palette.count] : "#EFE8DD"
-        let c3 = palette[(seed + 2) % palette.count]
-
-        return WardrobeLookFormula(
-            tops: allTops,
-            bottoms: allBottoms,
-            shoes: allShoes,
-            bags: allBags,
-            accents: allAccents,
-            swatches: [c1, c2, c3],
-            notes: [
-                "Anchor today's edit around \(option.title), pairing rich natural textiles with sculptural leather accents.",
-                "Style \(option.title) with balanced proportions—mix relaxed tailoring and warm statement pieces."
-            ],
-            modelLookAssetName: EditorialLookBoard.allModelLookAssetNames[seed % EditorialLookBoard.allModelLookAssetNames.count],
-            isCustomFallback: true
-        )
+        let seed = stableHash("\(category.rawValue)|\(key)")
+        let startIndex = seed % primaryPool.count
+        return (0..<3).map { offset in
+            primaryPool[(startIndex + offset) % primaryPool.count]
+        }
     }
 
     private static func stableHash(_ text: String) -> Int {
