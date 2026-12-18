@@ -14,10 +14,6 @@ struct ContentView: View {
     @AppStorage("StyleSpinner.lastCategory") private var savedCategoryRawValue: String = StyleCategory.dailyOutfit.rawValue
     @Namespace private var categoryAnimation
 
-    private var formattedTodayDate: String {
-        Date.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
-    }
-
     var body: some View {
         ZStack {
             StyleTheme.background
@@ -79,12 +75,9 @@ struct ContentView: View {
                 }
                 .padding(.horizontal, 22)
                 .padding(.top, 14)
-                .padding(.bottom, 96)
+                .padding(.bottom, 36)
             }
             .scrollDismissesKeyboard(.interactively)
-        }
-        .safeAreaInset(edge: .bottom) {
-            floatingBottomDock
         }
         .sheet(isPresented: $store.showLookbookSheet) {
             LookbookArchiveSheet(store: store)
@@ -108,25 +101,14 @@ struct ContentView: View {
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 8) {
-                HStack(spacing: 8) {
-                    ZStack {
-                        Circle()
-                            .fill(StyleTheme.pastelYellow)
-                            .frame(width: 34, height: 34)
+                ZStack {
+                    Circle()
+                        .fill(StyleTheme.pastelYellow)
+                        .frame(width: 34, height: 34)
 
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 13.5, weight: .semibold))
-                            .foregroundStyle(StyleTheme.specimenInk)
-                    }
-
-                    Text(formattedTodayDate.uppercased())
-                        .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
-                        .tracking(1.1)
-                        .foregroundStyle(StyleTheme.primaryText)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 8)
-                        .background(Capsule().fill(StyleTheme.cardBackground))
-                        .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(StyleTheme.specimenInk)
                 }
 
                 Spacer()
@@ -219,108 +201,6 @@ struct ContentView: View {
                 .buttonStyle(.plain)
             }
         }
-    }
-
-    private var floatingBottomDock: some View {
-        ZStack(alignment: .center) {
-            // Charcoal floating capsule bar matching the moodboard's signature dock
-            HStack(spacing: 0) {
-                dockIconButton(
-                    systemName: store.isCurrentPickSaved ? "heart.fill" : "heart",
-                    tint: store.isCurrentPickSaved ? StyleTheme.pastelPink : Color.white,
-                    label: "Open Clusters and saved looks"
-                ) {
-                    store.showLookbookSheet = true
-                }
-
-                dockIconButton(
-                    systemName: "wand.and.stars",
-                    tint: Color.white,
-                    label: "Restyle current outfit pairing"
-                ) {
-                    store.restyleCurrentBoard()
-                }
-                .disabled(store.isSpinning || store.livePreviewPick == nil)
-
-                Spacer(minLength: 68)
-
-                dockIconButton(
-                    systemName: "shuffle",
-                    tint: Color.white,
-                    label: "Shuffle dial mix"
-                ) {
-                    withAnimation(.easeInOut(duration: 0.25)) {
-                        store.shuffleActiveMix()
-                    }
-                }
-                .disabled(store.isSpinning)
-
-                dockIconButton(
-                    systemName: "slider.horizontal.3",
-                    tint: Color.white,
-                    label: "Customize dial options"
-                ) {
-                    store.showCustomizeSheet = true
-                }
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 58)
-            .background(
-                Capsule()
-                    .fill(StyleTheme.dockBackground)
-                    .shadow(color: Color.black.opacity(0.18), radius: 14, x: 0, y: 6)
-            )
-
-            // Elevated Blossom Pink circular primary spin button
-            Button {
-                store.spinWheel()
-            } label: {
-                ZStack {
-                    Circle()
-                        .fill(StyleTheme.pastelPink)
-                        .frame(width: 56, height: 56)
-                        .overlay(
-                            Circle()
-                                .stroke(StyleTheme.background, lineWidth: 3.5)
-                        )
-                        .shadow(color: Color.black.opacity(0.16), radius: 8, x: 0, y: 4)
-
-                    if store.isSpinning {
-                        ProgressView()
-                            .tint(StyleTheme.specimenInk)
-                            .scaleEffect(0.85)
-                    } else {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 20, weight: .bold))
-                            .foregroundStyle(StyleTheme.specimenInk)
-                    }
-                }
-            }
-            .buttonStyle(.plain)
-            .disabled(store.isSpinning || store.activeOptions.count < StyleStore.minimumActiveOptions)
-            .offset(y: -14)
-            .accessibilityLabel("Spin the style wheel")
-        }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 6)
-    }
-
-    private func dockIconButton(
-        systemName: String,
-        tint: Color,
-        label: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 17.5, weight: .medium))
-                .foregroundStyle(tint)
-                .frame(maxWidth: .infinity)
-                .frame(height: 46)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 }
 
