@@ -91,12 +91,12 @@ struct FlatLayCollageCanvas: View {
                                 Text("\(board.pieces.count) PCS")
                                     .font(.system(size: 9, weight: .semibold, design: .monospaced))
                                     .tracking(0.6)
-                                    .foregroundStyle(StyleTheme.primaryText.opacity(0.85))
+                                    .foregroundStyle(Color.white.opacity(0.92))
                             }
                             .padding(.horizontal, 9)
                             .padding(.vertical, 6)
-                            .background(Capsule().fill(StyleTheme.specimenInk.opacity(0.86)))
-                            .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 0.75))
+                            .background(Capsule().fill(StyleTheme.specimenInk.opacity(0.88)))
+                            .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 0.75))
 
                             Spacer()
 
@@ -114,11 +114,11 @@ struct FlatLayCollageCanvas: View {
                                             Text("Restyle")
                                                 .font(.system(size: 10.5, weight: .medium))
                                         }
-                                        .foregroundStyle(StyleTheme.primaryText)
+                                        .foregroundStyle(Color.white)
                                         .padding(.horizontal, 9)
                                         .frame(height: 26)
-                                        .background(Capsule().fill(StyleTheme.specimenInk.opacity(0.86)))
-                                        .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 0.75))
+                                        .background(Capsule().fill(StyleTheme.specimenInk.opacity(0.88)))
+                                        .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 0.75))
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityLabel("Restyle outfit pairing")
@@ -130,7 +130,7 @@ struct FlatLayCollageCanvas: View {
                                             if isImportingPhoto {
                                                 ProgressView()
                                                     .scaleEffect(0.65)
-                                                    .tint(StyleTheme.primaryText)
+                                                    .tint(Color.white)
                                             } else {
                                                 Image(systemName: "photo.badge.plus")
                                                     .font(.system(size: 10.5, weight: .medium))
@@ -138,11 +138,11 @@ struct FlatLayCollageCanvas: View {
                                             Text(isImportingPhoto ? "Cutting..." : "My Piece")
                                                 .font(.system(size: 10.5, weight: .medium))
                                         }
-                                        .foregroundStyle(StyleTheme.primaryText)
+                                        .foregroundStyle(Color.white)
                                         .padding(.horizontal, 9)
                                         .frame(height: 26)
-                                        .background(Capsule().fill(StyleTheme.specimenInk.opacity(0.86)))
-                                        .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 0.75))
+                                        .background(Capsule().fill(StyleTheme.specimenInk.opacity(0.88)))
+                                        .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 0.75))
                                     }
                                     .disabled(isImportingPhoto)
                                     .accessibilityLabel("Import your own clothing photo onto the flat-lay")
@@ -155,10 +155,10 @@ struct FlatLayCollageCanvas: View {
                                 } label: {
                                     Image(systemName: showLabels ? "tag.fill" : "tag")
                                         .font(.system(size: 10.5, weight: .medium))
-                                        .foregroundStyle(StyleTheme.primaryText)
+                                        .foregroundStyle(Color.white)
                                         .frame(width: 26, height: 26)
-                                        .background(Circle().fill(StyleTheme.specimenInk.opacity(0.86)))
-                                        .overlay(Circle().stroke(Color.white.opacity(0.14), lineWidth: 0.75))
+                                        .background(Circle().fill(StyleTheme.specimenInk.opacity(0.88)))
+                                        .overlay(Circle().stroke(Color.white.opacity(0.16), lineWidth: 0.75))
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Toggle garment labels")
@@ -172,10 +172,10 @@ struct FlatLayCollageCanvas: View {
                                     } label: {
                                         Image(systemName: "arrow.uturn.backward")
                                             .font(.system(size: 10.5, weight: .medium))
-                                            .foregroundStyle(StyleTheme.primaryText)
+                                            .foregroundStyle(Color.white)
                                             .frame(width: 26, height: 26)
-                                            .background(Circle().fill(StyleTheme.specimenInk.opacity(0.86)))
-                                            .overlay(Circle().stroke(Color.white.opacity(0.14), lineWidth: 0.75))
+                                            .background(Circle().fill(StyleTheme.specimenInk.opacity(0.88)))
+                                            .overlay(Circle().stroke(Color.white.opacity(0.16), lineWidth: 0.75))
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityLabel("Reset collage layout")

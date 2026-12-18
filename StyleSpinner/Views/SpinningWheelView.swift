@@ -64,22 +64,22 @@ struct SpinningWheelView: View {
     private let dialSize: CGFloat = 282
     private let centerButtonSize: CGFloat = 76
 
-    /// Vibrant 10-tone editorial color-wheel spectrum for high-contrast, colorful slices.
-    private static let vibrantSlicePalette: [String] = [
-        "#DF5342", // Coral Vermilion
-        "#D47432", // Warm Amber
-        "#6B8E3A", // Olive Moss
-        "#369468", // Emerald Sage
-        "#2B858C", // Deep Teal
-        "#3B68D6", // Cobalt Blue
-        "#6E53CC", // Royal Indigo
-        "#9E4684", // Orchid Plum
-        "#C93E5C", // Crimson Rose
-        "#B84A39"  // Terracotta Rust
+    /// Joyful 10-tone pastel spectrum inspired by the moodboard's color-blocked ring.
+    private static let pastelSlicePalette: [String] = [
+        "#F6DB6F", // Butter Yellow
+        "#F3BCE0", // Blossom Pink
+        "#A9C8F5", // Sky Periwinkle
+        "#BBE093", // Fresh Mint
+        "#C9BDF4", // Soft Lavender
+        "#F6BC8E", // Warm Peach
+        "#F5B7C8", // Blush Rose
+        "#A3DCD4", // Seafoam Aqua
+        "#F7D08A", // Honey Apricot
+        "#D3C4F5"  // Lilac Mist
     ]
 
     private func sliceColor(at index: Int, totalCount: Int) -> Color {
-        let palette = Self.vibrantSlicePalette
+        let palette = Self.pastelSlicePalette
         var colorIndex = index % palette.count
         if totalCount > 1 && index == totalCount - 1 && colorIndex == 0 {
             colorIndex = 1
@@ -99,31 +99,31 @@ struct SpinningWheelView: View {
         let alignedColor = sliceColor(at: currentAlignedIndex, totalCount: count)
 
         ZStack(alignment: .top) {
-            // Atmospheric color aura behind the dial reflecting the aligned slice's color
+            // Soft diffused pastel aura behind the dial reflecting the aligned slice
             Circle()
                 .fill(
                     RadialGradient(
                         colors: [
-                            alignedColor.opacity(isSpinning ? 0.52 : 0.36),
-                            alignedColor.opacity(0.12),
+                            alignedColor.opacity(isSpinning ? 0.55 : 0.34),
+                            alignedColor.opacity(0.10),
                             Color.clear
                         ],
                         center: .center,
-                        startRadius: 28,
-                        endRadius: outerBezelSize * 0.64
+                        startRadius: 32,
+                        endRadius: outerBezelSize * 0.62
                     )
                 )
-                .frame(width: outerBezelSize * 1.24, height: outerBezelSize * 1.24)
-                .offset(y: 14 - outerBezelSize * 0.12)
+                .frame(width: outerBezelSize * 1.22, height: outerBezelSize * 1.22)
+                .offset(y: 14 - outerBezelSize * 0.11)
                 .allowsHitTesting(false)
                 .animation(.easeInOut(duration: 0.3), value: currentAlignedIndex)
 
-            // Stationary watchmaker bezel with architectural degree tick marks
+            // Stationary crisp white watchmaker bezel with charcoal degree ticks
             atelierBezel(accentColor: alignedColor)
                 .frame(width: outerBezelSize, height: outerBezelSize)
                 .padding(.top, 14)
 
-            // Rotating Colorful Dial segments & typography
+            // Rotating pastel dial segments & dark charcoal typography
             ZStack {
                 wheelSlicesLayer
                 wheelLabelsLayer
@@ -133,7 +133,7 @@ struct SpinningWheelView: View {
             .clipShape(Circle())
             .overlay(
                 Circle()
-                    .stroke(Color.white.opacity(0.16), lineWidth: 1.0)
+                    .stroke(StyleTheme.border, lineWidth: 1.0)
             )
             .rotationEffect(.degrees(rotation))
             .contentShape(Circle())
@@ -143,40 +143,39 @@ struct SpinningWheelView: View {
             }
             .offset(y: 14 + (outerBezelSize - dialSize) / 2)
 
-            // Stationary Alabaster center spin hub
+            // Stationary Blossom Pink center spin hub
             Button(action: onSpin) {
                 ZStack {
                     Circle()
-                        .fill(StyleTheme.primaryText)
+                        .fill(StyleTheme.pastelPink)
 
                     Circle()
-                        .stroke(alignedColor.opacity(0.65), lineWidth: 1.75)
-                        .padding(3.5)
+                        .stroke(Color.white.opacity(0.85), lineWidth: 2.5)
+                        .padding(3)
 
                     VStack(spacing: 2.5) {
                         Circle()
-                            .fill(isSpinning ? StyleTheme.accentTerracotta : alignedColor)
+                            .fill(isSpinning ? StyleTheme.accentTerracotta : StyleTheme.specimenInk)
                             .frame(width: 6.5, height: 6.5)
-                            .overlay(Circle().stroke(StyleTheme.specimenInk.opacity(0.18), lineWidth: 0.5))
                             .scaleEffect(isSpinning ? 1.25 : 1.0)
 
                         Text(isSpinning ? "ORBITING" : "SPIN")
-                            .font(.system(size: 10.5, weight: .bold))
-                            .tracking(1.7)
+                            .font(.system(size: 11, weight: .bold, design: .rounded))
+                            .tracking(1.5)
                             .foregroundStyle(StyleTheme.specimenInk)
 
                         Text("TAP OR FLICK")
-                            .font(.system(size: 6.5, weight: .medium, design: .monospaced))
-                            .tracking(0.5)
-                            .foregroundStyle(StyleTheme.specimenInk.opacity(0.58))
+                            .font(.system(size: 6.5, weight: .semibold, design: .monospaced))
+                            .tracking(0.4)
+                            .foregroundStyle(StyleTheme.specimenInk.opacity(0.72))
                     }
                 }
                 .frame(width: centerButtonSize, height: centerButtonSize)
                 .overlay(
                     Circle()
-                        .stroke(Color.black.opacity(0.25), lineWidth: 0.75)
+                        .stroke(StyleTheme.specimenInk, lineWidth: 1.75)
                 )
-                .shadow(color: Color.black.opacity(0.45), radius: 14, x: 0, y: 6)
+                .shadow(color: Color.black.opacity(0.14), radius: 10, x: 0, y: 4)
                 .scaleEffect(isSpinning ? 0.95 : 1.0)
                 .animation(.easeInOut(duration: 0.2), value: isSpinning)
             }
@@ -233,16 +232,16 @@ struct SpinningWheelView: View {
         ZStack {
             Circle()
                 .fill(StyleTheme.cardBackground)
-                .shadow(color: Color.black.opacity(0.65), radius: 22, x: 0, y: 12)
+                .shadow(color: Color.black.opacity(0.08), radius: 18, x: 0, y: 8)
 
             Circle()
                 .stroke(
                     LinearGradient(
-                        colors: [accentColor.opacity(0.55), StyleTheme.border, accentColor.opacity(0.28)],
+                        colors: [accentColor.opacity(0.65), StyleTheme.border, accentColor.opacity(0.35)],
                         startPoint: .top,
                         endPoint: .bottom
                     ),
-                    lineWidth: 1.0
+                    lineWidth: 1.25
                 )
 
             // 72 precision bezel degree tick marks
@@ -271,7 +270,7 @@ struct SpinningWheelView: View {
 
                     context.stroke(
                         path,
-                        with: .color(StyleTheme.primaryText.opacity(isMajor ? 0.45 : 0.16)),
+                        with: .color(StyleTheme.specimenInk.opacity(isMajor ? 0.36 : 0.14)),
                         lineWidth: isMajor ? 1.1 : 0.65
                     )
                 }
@@ -293,13 +292,13 @@ struct SpinningWheelView: View {
                 Group {
                     if isWinner {
                         WheelSliceShape(startAngle: start, endAngle: end)
-                            .fill(StyleTheme.primaryText)
+                            .fill(StyleTheme.specimenInk)
                     } else {
                         WheelSliceShape(startAngle: start, endAngle: end)
                             .fill(
                                 RadialGradient(
                                     colors: [
-                                        baseColor.opacity(0.78),
+                                        baseColor.opacity(0.84),
                                         baseColor
                                     ],
                                     center: .center,
@@ -313,9 +312,9 @@ struct SpinningWheelView: View {
                     WheelSliceShape(startAngle: start, endAngle: end)
                         .stroke(
                             isWinner
-                                ? StyleTheme.primaryText
-                                : Color.black.opacity(0.32),
-                            lineWidth: isWinner ? 1.5 : 0.9
+                                ? StyleTheme.specimenInk
+                                : Color.white,
+                            lineWidth: isWinner ? 1.5 : 1.5
                         )
                 )
             }
@@ -340,10 +339,9 @@ struct SpinningWheelView: View {
                 let isWinner = highlightedIndex == index
 
                 Text(option.title)
-                    .font(.system(size: fontSize, weight: isWinner ? .bold : .semibold))
+                    .font(.system(size: fontSize, weight: isWinner ? .bold : .semibold, design: .rounded))
                     .tracking(-0.2)
-                    .foregroundStyle(isWinner ? StyleTheme.specimenInk : Color.white)
-                    .shadow(color: isWinner ? Color.clear : Color.black.opacity(0.28), radius: 1.5, x: 0, y: 0.75)
+                    .foregroundStyle(isWinner ? Color.white : StyleTheme.specimenInk)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.68)
@@ -357,28 +355,28 @@ struct SpinningWheelView: View {
 
     private var innerConcentricRing: some View {
         Circle()
-            .stroke(Color.white.opacity(0.14), lineWidth: 0.75)
+            .stroke(Color.white.opacity(0.65), lineWidth: 1.0)
             .frame(width: centerButtonSize + 14, height: centerButtonSize + 14)
     }
 
     private func pointerIndicator(accentColor: Color) -> some View {
         VStack(spacing: -2) {
             Circle()
-                .fill(isSpinning ? StyleTheme.accentTerracotta : accentColor)
-                .frame(width: 9.5, height: 9.5)
+                .fill(isSpinning ? StyleTheme.accentTerracotta : StyleTheme.pastelPink)
+                .frame(width: 10.5, height: 10.5)
                 .overlay(
                     Circle()
-                        .stroke(StyleTheme.background, lineWidth: 1.5)
+                        .stroke(Color.white, lineWidth: 1.75)
                 )
             WheelPointerShape()
-                .fill(StyleTheme.primaryText)
+                .fill(StyleTheme.specimenInk)
                 .frame(width: 13, height: 19)
                 .overlay(
                     WheelPointerShape()
-                        .stroke(StyleTheme.background, lineWidth: 1.0)
+                        .stroke(Color.white, lineWidth: 1.25)
                 )
         }
-        .shadow(color: Color.black.opacity(0.55), radius: 6, x: 0, y: 2)
+        .shadow(color: Color.black.opacity(0.18), radius: 5, x: 0, y: 2)
         .accessibilityHidden(true)
     }
 }
@@ -394,5 +392,5 @@ struct SpinningWheelView: View {
     )
     .padding()
     .background(StyleTheme.background)
-    .preferredColorScheme(.dark)
+    .preferredColorScheme(.light)
 }

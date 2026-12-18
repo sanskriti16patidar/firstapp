@@ -27,9 +27,9 @@ struct FlatLayGarmentView: View {
                     Button(action: onRemove) {
                         Image(systemName: "xmark")
                             .font(.system(size: 8.5, weight: .bold))
-                            .foregroundStyle(StyleTheme.primaryText)
+                            .foregroundStyle(Color.white)
                             .frame(width: 18, height: 18)
-                            .background(Circle().fill(StyleTheme.specimenInk.opacity(0.86)))
+                            .background(Circle().fill(StyleTheme.specimenInk.opacity(0.88)))
                     }
                     .buttonStyle(.plain)
                     .offset(x: 4, y: -4)
@@ -80,8 +80,9 @@ struct FlatLayGarmentView: View {
     HStack(spacing: 20) {
         FlatLayGarmentView(silhouette: .blazer, showLabel: true, label: "Linen Blazer")
         FlatLayGarmentView(silhouette: .trousers, showLabel: true, label: "Pleated Trouser")
-        FlatLayGarmentView(silhouette: .loafers, showLabel: true, label: "Penny Loafers")
+        FlatLayGarmentView(silhouette: .loafers, showLabel: true, label: "Penny Loafers", onRemove: {})
     }
     .padding(24)
     .background(StyleTheme.background)
+    .preferredColorScheme(.light)
 }

@@ -79,9 +79,12 @@ struct ContentView: View {
                 }
                 .padding(.horizontal, 22)
                 .padding(.top, 14)
-                .padding(.bottom, 36)
+                .padding(.bottom, 96)
             }
             .scrollDismissesKeyboard(.interactively)
+        }
+        .safeAreaInset(edge: .bottom) {
+            floatingBottomDock
         }
         .sheet(isPresented: $store.showLookbookSheet) {
             LookbookArchiveSheet(store: store)
@@ -97,23 +100,33 @@ struct ContentView: View {
         .onChange(of: store.selectedCategory) { _, newValue in
             savedCategoryRawValue = newValue.rawValue
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
     }
 
     // MARK: - Subviews
 
     private var headerSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 8) {
-                HStack(spacing: 6) {
-                    Image(systemName: "sparkle")
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .foregroundStyle(StyleTheme.primaryText)
+                HStack(spacing: 8) {
+                    ZStack {
+                        Circle()
+                            .fill(StyleTheme.pastelYellow)
+                            .frame(width: 34, height: 34)
+
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(StyleTheme.specimenInk)
+                    }
 
                     Text(formattedTodayDate.uppercased())
-                        .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                        .tracking(1.4)
-                        .foregroundStyle(StyleTheme.secondaryText)
+                        .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                        .tracking(1.1)
+                        .foregroundStyle(StyleTheme.primaryText)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 8)
+                        .background(Capsule().fill(StyleTheme.cardBackground))
+                        .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
                 }
 
                 Spacer()
@@ -123,13 +136,13 @@ struct ContentView: View {
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "slider.horizontal.3")
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.system(size: 11.5, weight: .semibold))
                         Text("\(store.activeOptions.count)")
-                            .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                            .font(.system(size: 11.5, weight: .bold, design: .monospaced))
                     }
                     .foregroundStyle(StyleTheme.primaryText)
                     .padding(.horizontal, 11)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 8)
                     .background(Capsule().fill(StyleTheme.cardBackground))
                     .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
                 }
@@ -141,21 +154,21 @@ struct ContentView: View {
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "circle.grid.2x2")
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.system(size: 11.5, weight: .semibold))
                         Text("Clusters")
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
                         if !store.savedBoards.isEmpty {
                             Text("\(store.savedBoards.count)")
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .font(.system(size: 10, weight: .bold, design: .monospaced))
                                 .foregroundStyle(StyleTheme.specimenInk)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1)
-                                .background(Capsule().fill(StyleTheme.primaryText))
+                                .padding(.horizontal, 5.5)
+                                .padding(.vertical, 1.5)
+                                .background(Capsule().fill(StyleTheme.pastelPink))
                         }
                     }
                     .foregroundStyle(StyleTheme.primaryText)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 8)
                     .background(Capsule().fill(StyleTheme.cardBackground))
                     .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
                 }
@@ -164,8 +177,8 @@ struct ContentView: View {
             }
 
             Text("What to Wear Today?")
-                .font(.system(size: 30, weight: .medium))
-                .tracking(-0.9)
+                .font(.system(size: 29, weight: .bold, design: .rounded))
+                .tracking(-0.6)
                 .foregroundStyle(StyleTheme.primaryText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.82)
@@ -174,48 +187,140 @@ struct ContentView: View {
     }
 
     private var categoryEditorialSwitcher: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                ForEach(StyleCategory.allCases) { category in
-                    let isSelected = store.selectedCategory == category
+        HStack(spacing: 8) {
+            ForEach(StyleCategory.allCases) { category in
+                let isSelected = store.selectedCategory == category
 
-                    Button {
-                        withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
-                            store.selectCategory(category)
-                        }
-                    } label: {
-                        VStack(spacing: 9) {
-                            Text(category.rawValue)
-                                .font(.system(size: 13.5, weight: isSelected ? .medium : .regular))
-                                .tracking(-0.2)
-                                .foregroundStyle(isSelected ? StyleTheme.primaryText : StyleTheme.secondaryText)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-
-                            ZStack {
-                                Rectangle()
-                                    .fill(Color.clear)
-                                    .frame(height: 1.5)
-
-                                if isSelected {
-                                    Rectangle()
-                                        .fill(StyleTheme.primaryText)
-                                        .frame(height: 1.5)
-                                        .matchedGeometryEffect(id: "EditorialTabRule", in: categoryAnimation)
-                                }
+                Button {
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                        store.selectCategory(category)
+                    }
+                } label: {
+                    Text(category.rawValue)
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .tracking(-0.15)
+                        .foregroundStyle(isSelected ? Color.white : StyleTheme.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9.5)
+                        .background {
+                            if isSelected {
+                                Capsule()
+                                    .fill(StyleTheme.specimenInk)
+                                    .matchedGeometryEffect(id: "EditorialPill", in: categoryAnimation)
+                            } else {
+                                Capsule()
+                                    .fill(StyleTheme.cardBackground)
+                                    .overlay(Capsule().stroke(StyleTheme.border, lineWidth: 0.75))
                             }
                         }
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var floatingBottomDock: some View {
+        ZStack(alignment: .center) {
+            // Charcoal floating capsule bar matching the moodboard's signature dock
+            HStack(spacing: 0) {
+                dockIconButton(
+                    systemName: store.isCurrentPickSaved ? "heart.fill" : "heart",
+                    tint: store.isCurrentPickSaved ? StyleTheme.pastelPink : Color.white,
+                    label: "Open Clusters and saved looks"
+                ) {
+                    store.showLookbookSheet = true
+                }
+
+                dockIconButton(
+                    systemName: "wand.and.stars",
+                    tint: Color.white,
+                    label: "Restyle current outfit pairing"
+                ) {
+                    store.restyleCurrentBoard()
+                }
+                .disabled(store.isSpinning || store.livePreviewPick == nil)
+
+                Spacer(minLength: 68)
+
+                dockIconButton(
+                    systemName: "shuffle",
+                    tint: Color.white,
+                    label: "Shuffle dial mix"
+                ) {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        store.shuffleActiveMix()
                     }
-                    .buttonStyle(.plain)
+                }
+                .disabled(store.isSpinning)
+
+                dockIconButton(
+                    systemName: "slider.horizontal.3",
+                    tint: Color.white,
+                    label: "Customize dial options"
+                ) {
+                    store.showCustomizeSheet = true
                 }
             }
+            .padding(.horizontal, 14)
+            .frame(height: 58)
+            .background(
+                Capsule()
+                    .fill(StyleTheme.dockBackground)
+                    .shadow(color: Color.black.opacity(0.18), radius: 14, x: 0, y: 6)
+            )
 
-            Rectangle()
-                .fill(StyleTheme.border)
-                .frame(height: 0.75)
+            // Elevated Blossom Pink circular primary spin button
+            Button {
+                store.spinWheel()
+            } label: {
+                ZStack {
+                    Circle()
+                        .fill(StyleTheme.pastelPink)
+                        .frame(width: 56, height: 56)
+                        .overlay(
+                            Circle()
+                                .stroke(StyleTheme.background, lineWidth: 3.5)
+                        )
+                        .shadow(color: Color.black.opacity(0.16), radius: 8, x: 0, y: 4)
+
+                    if store.isSpinning {
+                        ProgressView()
+                            .tint(StyleTheme.specimenInk)
+                            .scaleEffect(0.85)
+                    } else {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(StyleTheme.specimenInk)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(store.isSpinning || store.activeOptions.count < StyleStore.minimumActiveOptions)
+            .offset(y: -14)
+            .accessibilityLabel("Spin the style wheel")
         }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 6)
+    }
+
+    private func dockIconButton(
+        systemName: String,
+        tint: Color,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 17.5, weight: .medium))
+                .foregroundStyle(tint)
+                .frame(maxWidth: .infinity)
+                .frame(height: 46)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }
 

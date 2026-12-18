@@ -800,30 +800,53 @@ struct LoggedDayLook: Codable, Equatable {
     let primaryHex: String
 }
 
-/// Cosmos-inspired Deep Obsidian, Warm Alabaster & Archival Specimen theme tokens.
+/// Warm Cream, Crisp Charcoal Ink & Joyful Pastel color-blocked theme tokens.
 enum StyleTheme {
-    /// Deep Cosmic Obsidian main canvas (#0A0A0B)
-    static let background = Color(hex: "#0A0A0B")
-    /// Elevated Cosmic Charcoal card & pill surface (#141416)
-    static let cardBackground = Color(hex: "#141416")
-    /// Muted Graphite segmented & secondary pill surface (#1C1C1F)
-    static let subtleSurface = Color(hex: "#1C1C1F")
-    /// Archival Alabaster Specimen mat (#F2EFE9) for crisp studio garment cutouts
-    static let specimenMat = Color(hex: "#F2EFE9")
-    /// Deep Ink (#111113) for labels sitting on the alabaster specimen mat or ivory CTA
-    static let specimenInk = Color(hex: "#111113")
-    /// Subtle charcoal tag background (#18181B)
-    static let tagBackground = Color(hex: "#18181B")
-    /// Razor-thin Cosmos hairline border
-    static let border = Color.white.opacity(0.11)
-    /// Warm Alabaster primary text (#F5F3EE)
-    static let primaryText = Color(hex: "#F5F3EE")
-    /// Muted Cosmos Taupe secondary text & metadata (#8E8C86)
-    static let secondaryText = Color(hex: "#8E8C86")
-    /// Restrained Cosmos Ember dot accent (#E05A47)
-    static let accentTerracotta = Color(hex: "#E05A47")
-    /// Muted Sage-Emerald logged confirmation tint (#459B6E)
-    static let addButtonGreen = Color(hex: "#459B6E")
+    /// Warm Alabaster Cream main canvas (#F7F5EE)
+    static let background = Color(hex: "#F7F5EE")
+    /// Crisp Pure White card & pill surface (#FFFFFF)
+    static let cardBackground = Color(hex: "#FFFFFF")
+    /// Warm Sand segmented & secondary pill surface (#ECE9DF)
+    static let subtleSurface = Color(hex: "#ECE9DF")
+    /// Warm Studio Paper Mat (#F7F5EE) for crisp garment cutouts
+    static let specimenMat = Color(hex: "#F7F5EE")
+    /// Deep Charcoal Ink (#161618) for active pills, dark dock, and bold titles
+    static let specimenInk = Color(hex: "#161618")
+    /// Subtle cream tag fill (#F2EFE6)
+    static let tagBackground = Color(hex: "#F2EFE6")
+    /// Crisp subtle charcoal hairline border
+    static let border = Color(hex: "#161618").opacity(0.10)
+    /// Deep Charcoal primary text (#161618)
+    static let primaryText = Color(hex: "#161618")
+    /// Warm Slate secondary text & metadata (#6B6860)
+    static let secondaryText = Color(hex: "#6B6860")
+    /// Coral-Rose accent (#E66B5B)
+    static let accentTerracotta = Color(hex: "#E66B5B")
+    /// Fresh Emerald logged confirmation tint (#3DA368)
+    static let addButtonGreen = Color(hex: "#3DA368")
+
+    /// Moodboard Pastel Color-Blocking Tokens
+    static let pastelYellow = Color(hex: "#F6DB6F")
+    static let pastelPink = Color(hex: "#F3BCE0")
+    static let pastelBlue = Color(hex: "#A9C8F5")
+    static let pastelMint = Color(hex: "#BBE093")
+    static let pastelLavender = Color(hex: "#C9BDF4")
+    static let pastelPeach = Color(hex: "#F6BC8E")
+    static let dockBackground = Color(hex: "#161618")
+
+    static let pastelAccents: [Color] = [
+        pastelYellow,
+        pastelPink,
+        pastelBlue,
+        pastelMint,
+        pastelLavender,
+        pastelPeach
+    ]
+
+    static func pastelAccent(for key: String) -> Color {
+        let hash = abs(key.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) })
+        return pastelAccents[hash % pastelAccents.count]
+    }
 
     /// Wheel slice fill and contrasting label text pair.
     struct SliceAppearance {
@@ -831,27 +854,20 @@ enum StyleTheme {
         let text: Color
     }
 
-    /// Cosmic Orbit Dial palette: serene dark obsidian, slate-graphite, and charcoal segments.
+    /// Pastel wheel slice palette matching the moodboard's color-blocked aesthetic.
     static let atelierPalette: [SliceAppearance] = [
-        SliceAppearance(fill: Color(hex: "#141417"), text: primaryText),
-        SliceAppearance(fill: Color(hex: "#1B1B1F"), text: primaryText),
-        SliceAppearance(fill: Color(hex: "#17171B"), text: primaryText),
-        SliceAppearance(fill: Color(hex: "#202025"), text: primaryText),
-        SliceAppearance(fill: Color(hex: "#161619"), text: primaryText),
-        SliceAppearance(fill: Color(hex: "#1D1D22"), text: primaryText)
+        SliceAppearance(fill: pastelYellow, text: specimenInk),
+        SliceAppearance(fill: pastelPink, text: specimenInk),
+        SliceAppearance(fill: pastelBlue, text: specimenInk),
+        SliceAppearance(fill: pastelMint, text: specimenInk),
+        SliceAppearance(fill: pastelLavender, text: specimenInk),
+        SliceAppearance(fill: pastelPeach, text: specimenInk)
     ]
 
-    /// Restrained monochrome & warm stone dot accents for Customize Dial rows.
-    static let slicePalette: [SliceAppearance] = [
-        SliceAppearance(fill: Color(hex: "#F5F3EE"), text: specimenInk),
-        SliceAppearance(fill: Color(hex: "#8E8C86"), text: Color(hex: "#FFFFFF")),
-        SliceAppearance(fill: Color(hex: "#C48A69"), text: Color(hex: "#FFFFFF")),
-        SliceAppearance(fill: Color(hex: "#E05A47"), text: Color(hex: "#FFFFFF")),
-        SliceAppearance(fill: Color(hex: "#585753"), text: Color(hex: "#FFFFFF")),
-        SliceAppearance(fill: Color(hex: "#D6C5AD"), text: specimenInk)
-    ]
+    /// Pastel dot accents for Customize Dial rows.
+    static let slicePalette: [SliceAppearance] = atelierPalette
 
-    /// Returns a dark Cosmos dial slice color while avoiding adjacent duplicates.
+    /// Returns a pastel dial slice color while avoiding adjacent duplicates.
     static func atelierSliceAppearance(
         at index: Int,
         totalCount: Int,
@@ -859,8 +875,8 @@ enum StyleTheme {
     ) -> SliceAppearance {
         if isHighlighted {
             return SliceAppearance(
-                fill: primaryText,
-                text: specimenInk
+                fill: specimenInk,
+                text: Color.white
             )
         }
         let paletteCount = atelierPalette.count
@@ -871,7 +887,7 @@ enum StyleTheme {
         return atelierPalette[colorIndex]
     }
 
-    /// Returns an editorial swatch color for list dot indicators.
+    /// Returns a pastel swatch color for list dot indicators.
     static func sliceAppearance(at index: Int, totalCount: Int) -> SliceAppearance {
         let paletteCount = slicePalette.count
         var colorIndex = index % paletteCount

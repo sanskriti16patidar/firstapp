@@ -108,23 +108,27 @@ struct CustomizeOptionsSheet: View {
                         store.resetPresets()
                     } label: {
                         Text("Reset")
-                            .font(.system(size: 14.5, weight: .medium))
+                            .font(.system(size: 14.5, weight: .semibold, design: .rounded))
                             .foregroundStyle(StyleTheme.accentTerracotta)
+                            .fixedSize()
                     }
                     .disabled(store.isSpinning)
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") {
+                    Button {
                         dismiss()
+                    } label: {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 13.5, weight: .bold))
+                            .foregroundStyle(StyleTheme.specimenInk)
                     }
-                    .font(.system(size: 14.5, weight: .semibold))
-                    .foregroundStyle(StyleTheme.primaryText)
+                    .accessibilityLabel("Done")
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: store.guardrailMessage)
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
     }
 
     // MARK: - Subviews
@@ -139,16 +143,16 @@ struct CustomizeOptionsSheet: View {
                     }
                 } label: {
                     Text(category.rawValue)
-                        .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
+                        .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium, design: .rounded))
                         .tracking(-0.15)
-                        .foregroundStyle(isSelected ? StyleTheme.specimenInk : StyleTheme.secondaryText)
+                        .foregroundStyle(isSelected ? Color.white : StyleTheme.secondaryText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, 8.5)
                         .background(
                             Capsule()
-                                .fill(isSelected ? StyleTheme.primaryText : Color.clear)
+                                .fill(isSelected ? StyleTheme.specimenInk : Color.clear)
                         )
                 }
                 .buttonStyle(.plain)
@@ -169,37 +173,54 @@ struct CustomizeOptionsSheet: View {
         let isInputEmpty = newOptionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
         return HStack(spacing: 10) {
-            TextField("Add to \(store.selectedCategory.rawValue)...", text: $newOptionText)
-                .font(.system(size: 15))
-                .tracking(-0.15)
-                .foregroundStyle(StyleTheme.primaryText)
-                .submitLabel(.done)
-                .focused($isInputFocused)
-                .onSubmit {
-                    submitNewOption()
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(StyleTheme.pastelYellow)
+                        .frame(width: 32, height: 32)
+
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(StyleTheme.specimenInk)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 11)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(StyleTheme.cardBackground)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(StyleTheme.border, lineWidth: 0.75)
-                )
+
+                TextField("Add to \(store.selectedCategory.rawValue)...", text: $newOptionText)
+                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .tracking(-0.15)
+                    .foregroundStyle(StyleTheme.primaryText)
+                    .submitLabel(.done)
+                    .focused($isInputFocused)
+                    .onSubmit {
+                        submitNewOption()
+                    }
+            }
+            .padding(.leading, 8)
+            .padding(.trailing, 14)
+            .padding(.vertical, 7)
+            .background(
+                Capsule()
+                    .fill(StyleTheme.cardBackground)
+            )
+            .overlay(
+                Capsule()
+                    .stroke(StyleTheme.border, lineWidth: 0.75)
+            )
 
             Button {
                 submitNewOption()
             } label: {
                 ZStack {
                     Circle()
-                        .fill(StyleTheme.primaryText.opacity(isInputEmpty ? 0.35 : 1.0))
-                        .frame(width: 36, height: 36)
+                        .fill(StyleTheme.pastelPink.opacity(isInputEmpty ? 0.50 : 1.0))
+                        .frame(width: 42, height: 42)
+                        .overlay(
+                            Circle()
+                                .stroke(StyleTheme.border, lineWidth: 0.75)
+                        )
 
                     Image(systemName: "plus")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(StyleTheme.specimenInk)
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(StyleTheme.specimenInk.opacity(isInputEmpty ? 0.45 : 1.0))
                 }
             }
             .buttonStyle(.plain)
@@ -209,22 +230,41 @@ struct CustomizeOptionsSheet: View {
     }
 
     private func optionRow(_ option: StyleOption, index: Int) -> some View {
-        HStack(spacing: 12) {
+        let sliceTint = StyleTheme.sliceAppearance(at: index, totalCount: max(store.currentOptions.count, 1)).fill
+
+        return HStack(spacing: 12) {
             Button {
                 store.toggleOption(option)
             } label: {
-                Image(systemName: option.isEnabled ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 21))
-                    .foregroundStyle(
-                        option.isEnabled ? StyleTheme.primaryText : StyleTheme.secondaryText.opacity(0.45)
-                    )
+                ZStack {
+                    Circle()
+                        .fill(option.isEnabled ? sliceTint : StyleTheme.subtleSurface)
+                        .frame(width: 30, height: 30)
+                        .overlay(
+                            Circle()
+                                .stroke(
+                                    option.isEnabled ? StyleTheme.specimenInk.opacity(0.22) : StyleTheme.border,
+                                    lineWidth: 0.75
+                                )
+                        )
+
+                    if option.isEnabled {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(StyleTheme.specimenInk)
+                    } else {
+                        Circle()
+                            .stroke(StyleTheme.secondaryText.opacity(0.45), lineWidth: 1.5)
+                            .frame(width: 14, height: 14)
+                    }
+                }
             }
             .buttonStyle(.plain)
             .disabled(store.isSpinning)
             .accessibilityLabel(option.isEnabled ? "Disable \(option.title)" : "Enable \(option.title)")
 
             Text(option.title)
-                .font(.system(size: 15.5, weight: .medium))
+                .font(.system(size: 15.5, weight: .semibold, design: .rounded))
                 .tracking(-0.2)
                 .foregroundStyle(option.isEnabled ? StyleTheme.primaryText : StyleTheme.secondaryText)
                 .strikethrough(!option.isEnabled, color: StyleTheme.secondaryText.opacity(0.55))
@@ -238,18 +278,18 @@ struct CustomizeOptionsSheet: View {
                     ForEach(swatches, id: \.self) { hex in
                         Circle()
                             .fill(Color(hex: hex))
-                            .frame(width: 11, height: 11)
-                            .overlay(Circle().stroke(StyleTheme.cardBackground, lineWidth: 1.2))
+                            .frame(width: 12, height: 12)
+                            .overlay(Circle().stroke(StyleTheme.cardBackground, lineWidth: 1.25))
                     }
                 }
             } else {
                 Text("HIDDEN")
-                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                    .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
                     .tracking(0.9)
                     .foregroundStyle(StyleTheme.secondaryText)
             }
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 4)
     }
 
     // MARK: - Actions
@@ -264,4 +304,5 @@ struct CustomizeOptionsSheet: View {
 
 #Preview {
     CustomizeOptionsSheet(store: StyleStore())
+        .preferredColorScheme(.light)
 }
